@@ -1,8 +1,8 @@
 schema_version: 1
 project: zolotoy-dev
-snapshot_date: 2026-10-31
+snapshot_date: 2026-12-09
 
-# Repository state plus owner-supplied read-only VPS evidence. Public DNS and clean-host rebuild remain unverified.
+# Repository state and dated operational evidence. Clean-host rebuild remains unverified.
 services:
   frontend:
     repository: Officialsayp/zolotoy-dev-frontend
@@ -11,7 +11,7 @@ services:
     public_url: https://zolotoy.dev
     current_hosting: selectel-vps-nginx-operator-observed
     deployment_code: selectel-production
-    staging_retirement: approved-2026-12-09-live-cleanup-pending
+    staging_retirement: completed-2026-12-09-public-staging
     runtime_mode: mock-first
 
   order:
@@ -45,9 +45,11 @@ services:
     public_redirect_host: s.zolotoy.dev
     internal_port: null
 
-# Host observation: owner-provided read-only diagnostics, not independent SSH verification.
+# Original host baseline (2026-10-31), with retirement and backup status updated
+# from 2026-12-09 operator evidence; not continuously monitored telemetry.
 observed_web_vps:
   observed_on: 2026-10-31
+  retirement_and_backup_evidence_on: 2026-12-09
   os: Ubuntu 26.04.1 LTS
   architecture: x86_64
   ram_mib: 956
@@ -56,11 +58,11 @@ observed_web_vps:
   active_web_server: nginx
   inactive_web_server: caddy
   docker: not-installed
-  tls_renewal: certbot-five-certs-timer-hook-reviewed-renewal-not-yet-proven
-  backup_status: restic-offsite-snapshot-isolated-recovery-set-restore-passed
-  staging: symlink-present-local-https-200-not-in-recovery-archive
+  tls_renewal: certbot-four-active-lineages-timer-enabled-renewal-not-yet-proven
+  backup_status: restic-post-retirement-local-integrity-and-remote-manifest-verified
+  staging: public-retired-account-disabled-private-archive-retained
   certbot_hook: root-owned-executable-sh-syntax-passed-real-execution-unverified
-  public_dns: unverified
+  public_dns: retired-staging-nxdomain-production-records-preserved-on-2026-12-09
 
 infrastructure:
   repository: Officialsayp/zolotoy-dev-infra

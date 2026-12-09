@@ -27,12 +27,23 @@ The owner has deferred replacement-VPS testing until a second host exists.
 - The underlying `restic check --read-data` reported success on 2026-10-30.
   This validates much more than backup-job exit status, but **does not prove**
   recoverability when the original VPS and its credential file no longer exist.
-- The 2026-12-09 retirement decision removes public frontend staging from the
-  required recovery scope. Historical backups and deployment evidence remain valid
-  for their dates. Do not recreate the legacy staging account, certificate,
-  DNS record or Nginx vhost from an older archive. The final staging tree is
-  quarantined separately as part of the authorized live retirement, not assumed
-  to be present in existing offsite snapshots. See [retirement runbook](runbooks/retire-selectel-staging.md).
+- Public frontend staging was retired on 2026-12-09. Historical backups and
+  deployment evidence remain valid for their dates. Do not recreate the legacy
+  staging account, certificate, DNS record or Nginx vhost from an older archive.
+  The final staging tree is quarantined separately; its offsite coverage is
+  not assumed. See [retirement runbook](runbooks/retire-selectel-staging.md).
+- **Post-retirement backup evidence (2026-12-09):** offsite backup and Restic
+  check completed successfully at 10:55:10 and 10:55:13 UTC. The local Recovery
+  Set passed size/SHA-256, exact comparison of the three active Nginx
+  configuration files, four certificate renewal-lineage checks and presence
+  of both production roots. The retired web tree, TLS lineage live/archive
+  paths and temporary sudo rule were absent. The matching remote Restic
+  snapshot at 10:55:06 UTC contained all four expected files, and the retrieved
+  manifest matched the local manifest byte-for-byte. The operator retains
+  exact snapshot/archive identifiers privately. The 2026-10-31 independent
+  retrieval remains historical evidence; retrieval of the complete new
+  tarball from another host and an end-to-end clean-host restore remain
+  unverified.
 
 For exact restore scope, evidence qualifications and migration order, see
 [portable VPS recovery runbook](runbooks/portable-vps-migration.md).
