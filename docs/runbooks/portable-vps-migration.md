@@ -3,6 +3,11 @@
 Status: **repository-based procedure; no tested bare-metal website recovery**. Updated: 2026-10-31.
 
 **Owner decision (2026-10-31): postpone all steps that require a second VPS.**
+
+**2026-12-09 update:** public `origin.zolotoy.dev` staging retirement is approved.
+The observations below remain historical. Recovery must not recreate its account,
+release tree, Nginx vhost, DNS record or certificate. See [retirement runbook](retire-selectel-staging.md).
+Use the production-only Certbot metadata review for new post-retirement archives.
 The complete Recovery Set retrieval and SHA-256/GZIP integrity validation
 were independently demonstrated from a FileVault-enabled Mac. The replacement
 server install, staged archive symlink handling, site-serving smoke tests,
@@ -80,7 +85,7 @@ Before claiming portability, verify the active Certbot renewal definitions/sched
 
 Next acceptance priorities: prove the Restic repository URL, repository password and S3 access
 credentials can be retrieved securely from outside the original VPS without posting them to GitHub;
-perform a clean-host bootstrap and restore rehearsal with both production websites and staging;
+perform a clean-host bootstrap and restore rehearsal with both production websites;
 verify Certbot unattended renewal, public HTTPS/DNS, CI/CD deployment and rollback. Do not publish
 unredacted configuration, credential files, or private keys.
 
@@ -186,7 +191,7 @@ Redact secrets and private operator data before sharing diagnostics. Preserve ve
 - Verify the actual certificate issuance and renewal mechanism for each hostname. zolotoy.dev uses a .dev domain with HSTS preload: valid HTTPS must work before public cutover. **HTTP-01 alone usually cannot issue a certificate for the new host while public DNS still points to the old host.** Prefer a verified DNS-01 procedure where supported, or securely reuse an existing valid certificate/key under strict permissions and explicitly set up renewal on the replacement host. Check SAN/hostname coverage and avoid simultaneously competing ACME renewals. Certificate keys must be replaced if compromise is suspected.
 - Reconfigure GitHub Environment deploy host, user, verified SSH host key and private key **out of band**. Retain current concurrency locks, protected branches and environment approvals. Freeze simultaneous old/new deploys during cutover.
 - Deploy saypix through its tested atomic-release workflow. Preserve its language routing, apex/www redirects, cache/security headers, health endpoints, and site-specific backup/rotation timers.
-- Deploy frontend through the already tested exact-artifact Selectel workflow, keeping production and staging separate. Check canonical pages, RU/EN, /demo/ nested routes, MSW assets, sitemap/robots and release/health endpoints.
+- Deploy frontend through the already tested production exact-artifact Selectel workflow; do not recreate the retired public staging deployment. Check canonical pages, RU/EN, /demo/ nested routes, MSW assets, sitemap/robots and release/health endpoints.
 - Test a hostname against the new IP **before DNS changes**, using a valid new-host TLS configuration. Example:
   curl --resolve maxzolotoy.com:443:NEW_IP -I https://maxzolotoy.com/ru/
   curl --resolve zolotoy.dev:443:NEW_IP -I https://zolotoy.dev/
@@ -236,7 +241,7 @@ See [independent Mac restore evidence](independent-macos-restic-restore.md).
 snapshot's metadata and Recovery Set file retrieval, not for whole-server
 service restoration.** The remaining blockers include unsafe-to-stage
 absolute/external and dangling tar symlinks, service and package
-dependencies, both websites and staging routes, Certbot renewal, CI/CD
+dependencies, both production websites, Certbot renewal, CI/CD
 and clean-host cutover/rollback. Do not alter the live server or loosen
 archive extraction guards to shortcut these gates.
 
