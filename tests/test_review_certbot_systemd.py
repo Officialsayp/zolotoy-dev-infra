@@ -105,6 +105,27 @@ class ReviewCertbotSystemdTest(unittest.TestCase):
         self.assertTrue(all(row["live_privkey_present"] for row in result["certbot"]["certificate_paths"]))
         self.assertEqual(len(result["systemd"]["backup_units"]), 2)
 
+    def test_production_only_rejects_retired_lineage_in_historical_archive(self):
+        result = review.review(make_set(self.root), production_only=True)
+        self.assertEqual(len(result["certbot"]["renewal_profiles"]), 4)
+        self.assertTrue(result["retired_staging_lineage_present"])
+        self.assertFalse(result["known_scope_checks_pass"])
+        self.assertIn("certbot.retired_staging_lineage_present",
+                      review.summarize(result)["failed_known_checks"])
+
+    def test_production_only_accepts_four_active_lineages(self):
+        files, links = fixtures()
+        retired = review.RETIRED_CERT_NAME
+        files = {name: value for name, value in files.items() if retired not in name}
+        links = {name: value for name, value in links.items() if retired not in name}
+        recovery = make_set(self.root, files=files, links=links)
+        result = review.review(recovery, production_only=True)
+        self.assertEqual(len(result["certbot"]["renewal_profiles"]), 4)
+        self.assertFalse(result["retired_staging_lineage_present"])
+        self.assertTrue(result["known_scope_checks_pass"])
+        self.assertFalse(result["safe_to_apply_without_further_review"])
+        self.assertFalse(review.review(recovery)["known_scope_checks_pass"])
+
     def test_no_private_values_reach_report(self):
         serialized = json.dumps(self.run_review())
         self.assertNotIn("NEVER-LOG-THIS-SECRET", serialized)

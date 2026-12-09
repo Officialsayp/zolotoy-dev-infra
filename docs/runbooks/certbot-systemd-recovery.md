@@ -28,7 +28,11 @@ It never outputs raw renewal settings, service ExecStart contents or certificate
 material. It cannot install or enable any service or contact Let's Encrypt.
 
 Checks include:
-- Five named renewal profiles for both sites (including their www/origin names);
+- Historical mode: five named renewal profiles for both sites (including their www/origin names).
+  For a post-retirement Recovery Set use `--production-only`: four active names
+  and absence of the retired `origin.zolotoy.dev` certificate lineage. A missing
+  active certificate or a remaining retired lineage makes the known-scope check fail.
+  The historical default is retained to inspect older snapshots;
   the archived webroot authenticator and expected /var/lib/letsencrypt webroot.
   Certbot supports either `webroot_path` (sometimes a comma-terminated
   ConfigObj list) or a per-domain `[[webroot_map]]` under `[renewalparams]`.

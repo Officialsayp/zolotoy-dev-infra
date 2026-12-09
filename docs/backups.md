@@ -27,13 +27,12 @@ The owner has deferred replacement-VPS testing until a second host exists.
 - The underlying `restic check --read-data` reported success on 2026-10-30.
   This validates much more than backup-job exit status, but **does not prove**
   recoverability when the original VPS and its credential file no longer exist.
-- Frontend staging has a separate existing manual main-branch workflow,
-  `zolotoy-dev-frontend/.github/workflows/deploy-selectel-staging.yml`, which
-  packages a verified build and deploys under `/var/www/zolotoy-dev/releases`
-  with active-Nginx preflight and rollback. Recovery can rebuild staging from Git
-  *only when* SSH keys, GitHub Environment variables, correct Nginx modules/routes,
-  site directories, user permissions and public TLS have been re-established.
-  A successful staging redeploy on a replacement host is **not yet tested**.
+- The 2026-12-09 retirement decision removes public frontend staging from the
+  required recovery scope. Historical backups and deployment evidence remain valid
+  for their dates. Do not recreate the legacy staging account, certificate,
+  DNS record or Nginx vhost from an older archive. The final staging tree is
+  quarantined separately as part of the authorized live retirement, not assumed
+  to be present in existing offsite snapshots. See [retirement runbook](runbooks/retire-selectel-staging.md).
 
 For exact restore scope, evidence qualifications and migration order, see
 [portable VPS recovery runbook](runbooks/portable-vps-migration.md).
@@ -93,7 +92,7 @@ review. See [operational check](runbooks/current-vps-operational-check.md).
 
 **Deferred — no second VPS available or authorized:** clean Ubuntu rebuild,
 full tar symlink classification for staging, Nginx/Certbot/systemd restore,
-both websites and staging end-to-end smoke tests, GitHub deployment to
+both production websites' end-to-end smoke tests, GitHub deployment to
 replacement host, controlled DNS cutover and rollback. These remain
 **unverified**, not passed or waived. They can resume when a disposable host
 is available, without modifying production.

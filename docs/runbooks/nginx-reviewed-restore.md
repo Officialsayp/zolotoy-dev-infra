@@ -153,7 +153,9 @@ The remaining phases are separate, explicitly approved work:
    required timers after dependency and secret validation.
 3. Install and verify Nginx include symlinks, check `nginx -t`, and activate
    the restored configuration only under an approved, rollback-ready operation.
-4. Rebuild both production website releases and `origin.zolotoy.dev` staging.
+4. Rebuild both production website releases. Exclude the retired `origin.zolotoy.dev`
+   vhosts and certificate references from reviewed Nginx restore plans, even when
+   using a historical backup. See [retirement runbook](retire-selectel-staging.md).
 5. Test real external TLS, CI/CD, off-site backup jobs, restoration, and rollback
    on the replacement host before any DNS cutover.
 

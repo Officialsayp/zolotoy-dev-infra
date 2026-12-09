@@ -26,8 +26,9 @@ It deliberately cannot:
 - guarantee the restored version is appropriate for a new OS/package set.
 
 The live 2026-10-30 recovery set included both production sites and their
-`current` symlinks, but **no staging files**. Staging must be reproducible
-through the separate, manually gated frontend GitHub workflow.
+`current` symlinks, but **no public staging site files**. The public staging site
+is no longer part of the target recovery scope (decision 2026-12-09); private
+archive staging in this tool remains unchanged. See [retirement runbook](retire-selectel-staging.md).
 
 ## First: verify metadata without writing
 
@@ -176,7 +177,7 @@ malicious tar entries without touching S3, real secrets or the VPS.
 3. Restore the selected snapshot into an isolated directory, inspect its
    reviewed configuration, file ownership, symlink targets and secret policies.
    Only then install active site configuration under separate authorization.
-4. Confirm both production sites, staging rebuild, Nginx/Certbot TLS,
+4. Confirm both production sites, Nginx/Certbot TLS,
    GitHub Actions deployments and rollback before any DNS cutover.
 
 See [web VPS Ansible bootstrap](web-vps-bootstrap.md) and

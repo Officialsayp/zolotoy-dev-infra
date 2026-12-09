@@ -30,3 +30,9 @@ Principles:
 The frontend remains independently deployable, with Cloudflare and Selectel deployment tooling present in
 its repository. Verify live DNS, active host and certificate management before assuming where production
 currently runs. Backend service DNS can be introduced incrementally while the frontend uses mock mode.
+
+The 2026-12-09 owner decision retires the standalone public `origin.zolotoy.dev`
+mock staging deployment. Use isolated CI/local fixtures for frontend pre-release
+verification. Future backend integration or staging is a separate architecture
+decision; do not recreate the legacy VPS staging account, host or directories.
+See [retirement runbook](runbooks/retire-selectel-staging.md).

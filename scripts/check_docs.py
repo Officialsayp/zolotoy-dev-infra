@@ -23,6 +23,7 @@ REQUIRED = [
     'docs/runbooks/independent-macos-restic-restore.md',
     'docs/runbooks/current-vps-operational-check.md',
     'docs/runbooks/release-retention-audit.md',
+    'docs/runbooks/retire-selectel-staging.md',
     'docs/adr/README.md',
 ]
 LINK_RE = re.compile(r'(?<!!)\[[^\]]+\]\(([^)]+)\)')

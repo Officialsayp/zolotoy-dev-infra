@@ -25,6 +25,8 @@ CERT_NAMES = (
     "zolotoy.dev",
     "origin.zolotoy.dev",
 )
+RETIRED_CERT_NAME = "origin.zolotoy.dev"
+PRODUCTION_CERT_NAMES = tuple(name for name in CERT_NAMES if name != RETIRED_CERT_NAME)
 HOOK = "etc/letsencrypt/renewal-hooks/deploy/20-nginx-reload"
 # Observed by the operator from a SHA-256-verified recovery archive:
 # - Restic-check service has exactly one ExecStart
@@ -197,16 +199,24 @@ def static_hook_checks(text: str | None) -> dict[str, bool]:
     }
 
 
-def review(recovery_set: Path) -> dict[str, Any]:
+def review(recovery_set: Path, *, production_only: bool = False) -> dict[str, Any]:
     # This independently checks archive SHA256 and rejects unsafe archive members
     # before reading any selected metadata or config.
     # Read-only: absolute/dangling links are audited as metadata only.
     # Do not use these records for extraction. The strict staging guard remains.
     records, _ = verify_set(recovery_set, metadata_only=True)
     members = {name: member for member, name in records}
+    retired_prefixes = (f"etc/letsencrypt/live/{RETIRED_CERT_NAME}", f"etc/letsencrypt/archive/{RETIRED_CERT_NAME}")
+    retired_present = any(
+        name == f"etc/letsencrypt/renewal/{RETIRED_CERT_NAME}.conf"
+        or any(name == prefix or name.startswith(prefix + "/") for prefix in retired_prefixes)
+        for name in members
+    )
     result: dict[str, Any] = {
         "schema": 1,
         "mode": "offline-read-only",
+        "certificate_scope": "production-only" if production_only else "historical-five-host",
+        "retired_staging_lineage_present": retired_present,
         "recovery_archive_hash_and_structure": "pass-metadata-only",
         "symlink_targets_extraction_safe": False,
         "certbot": {"renewal_profiles": [], "deploy_hook": {}, "certificate_paths": []},
@@ -223,7 +233,7 @@ def review(recovery_set: Path) -> dict[str, Any]:
     with tarfile.open(recovery_set / "recovery.tar.gz", "r:gz") as archive:
         profiles: list[dict[str, Any]] = []
         cert_paths: list[dict[str, Any]] = []
-        for name in CERT_NAMES:
+        for name in PRODUCTION_CERT_NAMES if production_only else CERT_NAMES:
             conf = members.get(f"etc/letsencrypt/renewal/{name}.conf")
             config_text = (
                 limited_text(archive, conf) if conf and conf.isfile() else None
@@ -331,6 +341,7 @@ def review(recovery_set: Path) -> dict[str, Any]:
     result["systemd"]["execstart_manual_review_needed_for"] = unresolved_exec
     result["known_scope_checks_pass"] = bool(
         profiles_ok and certificate_paths_ok and hook_ok
+        and (not production_only or not retired_present)
         and units_basic_ok and known_script_checks_ok
         and result["systemd"]["unit_state_inventory_present"]
         and result["systemd"]["package_inventory_present"]
@@ -347,6 +358,8 @@ def review(recovery_set: Path) -> dict[str, Any]:
 def summarize(result: dict[str, Any]) -> dict[str, Any]:
     """Return only allowlisted false checks; never include unit command values."""
     failed: list[str] = []
+    if result["certificate_scope"] == "production-only" and result["retired_staging_lineage_present"]:
+        failed.append("certbot.retired_staging_lineage_present")
     for profile in result["certbot"]["renewal_profiles"]:
         name = profile["name"]
         for key in ("present", "webroot_authenticator", "expected_webroot"):
@@ -383,6 +396,8 @@ def summarize(result: dict[str, Any]) -> dict[str, Any]:
     return {
         "schema": 1,
         "mode": "failures-only-read-only",
+        "certificate_scope": result["certificate_scope"],
+        "retired_staging_lineage_present": result["retired_staging_lineage_present"],
         "recovery_archive_hash_and_structure": result["recovery_archive_hash_and_structure"],
         "known_scope_checks_pass": result["known_scope_checks_pass"],
         "static_review_complete": result["static_review_complete"],
@@ -410,9 +425,11 @@ def main() -> int:
         "--failures-only", action="store_true",
         help="Emit only failed known checks and unresolved review items; never raw configs",
     )
+    parser.add_argument("--production-only", action="store_true",
+                        help="Require four active host certificates and absence of the retired staging lineage")
     args = parser.parse_args()
     try:
-        result = review(args.recovery_set)
+        result = review(args.recovery_set, production_only=args.production_only)
         print(json.dumps(summarize(result) if args.failures_only else result,
                          indent=2, sort_keys=True))
         return 0
