@@ -88,7 +88,6 @@
         shell: /bin/bash
         password_lock: true
       loop:
-        - zolotoydeploy
         - zolotoyprod
 
     - name: Create safe parent directories for reviewed site restoration
@@ -99,8 +98,6 @@
         group: "{{ item.owner }}"
         mode: "{{ item.mode }}"
       loop:
-        - { path: /var/www/zolotoy-dev, owner: root, mode: '0755' }
-        - { path: /var/www/zolotoy-dev/releases, owner: zolotoydeploy, mode: '0755' }
         - { path: /var/www/zolotoy-dev-production, owner: zolotoyprod, mode: '0755' }
         - { path: /var/www/zolotoy-dev-production/releases, owner: zolotoyprod, mode: '0755' }
         - { path: /var/backups/site-recovery, owner: root, mode: '0700' }

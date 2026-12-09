@@ -24,9 +24,9 @@ The reviewed [web baseline playbook](../../iac/web-baseline.yml) does only:
 2. Refuse hosts with any existing `current` site pointers (production or staging).
 3. Install Ubuntu repository baseline packages: Nginx with njs/headers-more/stream
    modules, Certbot, Restic and operational CLI dependencies.
-4. Create password-locked, unprivileged `zolotoydeploy` and `zolotoyprod`
-   accounts. The playbook **does not** authorize SSH keys or grant sudo rights.
-5. Create the reviewed staging/production release parents and a root-only
+4. Create the password-locked, unprivileged `zolotoyprod`
+   account. The retired staging account `zolotoydeploy` is not provisioned. The playbook **does not** authorize SSH keys or grant sudo rights.
+5. Create the reviewed production release parents and a root-only
    recovery-directory placeholder.
 
 This is an **idempotent partial bootstrap**, not a full immutable-image rebuild.
@@ -43,8 +43,9 @@ systemd recovery jobs, reload services, copy credentials, or change the old host
 The `/var/www/maxzolotoy` site tree is **not recreated by this phase** because
 its deploy identity and full ownership have not yet been reviewed. Restore the
 correct tree from the verified backup and confirm owner/group identities
-**before** enabling deployment workflows. The other two site directories are
-empty placeholders only and are not production releases.
+**before** enabling deployment workflows. The production release directories created by this phase are
+empty placeholders only and are not production releases. The legacy staging
+pointer remains a safety guard against applying this playbook on an old live host.
 
 ## Controller requirements and safe CI verification
 
@@ -104,8 +105,8 @@ a universal production protection mechanism.
    run `nginx -t` and hostname-specific HTTPS smoke tests. Ensure `.dev`
    TLS is ready before any DNS cutover.
 4. Restore/rebuild both production website releases and preserve atomic
-   `current` semantics. Rebuild staging from its separate manually gated
-   GitHub Actions workflow after verifying credentials, routes and permissions.
+   `current` semantics. Do not recreate the retired public staging environment;
+   follow [the retirement runbook](retire-selectel-staging.md) when reviewing older archives.
 5. Restore systemd recovery jobs, timer schedules, off-site Restic credentials
    and monitoring. Recheck off-host snapshot access **from the new host**.
 6. Test real CI/CD to the replacement host, rollback and authorized DNS

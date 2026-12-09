@@ -25,9 +25,11 @@ Individual service repositories continue to own their own `Dockerfile`, migratio
 
 ## Current state
 
+**Current decision (2026-12-09):** retire the public `origin.zolotoy.dev` staging deployment, retaining local CI fixtures. Host/DNS/credential cleanup is separately verified; do not recreate staging from historical backups. See [retirement runbook](docs/runbooks/retire-selectel-staging.md).
+
 As of 2026-10-31, repository inspection plus owner-provided read-only Selectel VPS diagnostics establish:
 
-- `zolotoy-dev-frontend` has implemented Selectel production/staging workflows; the observed VPS actively serves Nginx and locally verified HTTPS staging, while public DNS is not independently verified;
+- `zolotoy-dev-frontend` has implemented Selectel production/staging workflows; the observed VPS actively serves Nginx and locally verified HTTPS staging, while public DNS was not independently verified at that historical observation;
 - `zolotoy-dev-backend` contains an in-development Order service, while Auth, Notification and Shortener remain planned;
 - there is still no verified backend production Compose, registry image or deploy workflow in this repository;
 - a **gated Ansible phase-one web VPS baseline** installs known Nginx/Certbot/Restic packages and deployment users only on an approved, empty Ubuntu 26.04 host. It is not a complete site recovery or provider provisioning.

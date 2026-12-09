@@ -10,7 +10,8 @@ services:
     status: implemented
     public_url: https://zolotoy.dev
     current_hosting: selectel-vps-nginx-operator-observed
-    deployment_code: selectel-production-and-staging
+    deployment_code: selectel-production
+    staging_retirement: approved-2026-12-09-live-cleanup-pending
     runtime_mode: mock-first
 
   order:
