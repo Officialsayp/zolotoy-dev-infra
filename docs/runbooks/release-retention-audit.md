@@ -52,6 +52,44 @@ Acceptance evidence:
 No additional pruning, host configuration, DNS, TLS or privilege changes
 were performed for this acceptance. Existing retention remains in effect.
 
+## Current evidence — 2026-12-09 (B3)
+
+[Frontend PR #34](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/34)
+extended the existing production smoke transaction without changing its
+activation, locking, rollback, SSH or Nginx configuration. New archives
+must contain all twelve public Markdown documents and llms.txt. The smoke
+checks exact response bytes, MIME, canonical Link, GET/HEAD, public robots
+policy, HTML/llms discovery and release identity within the existing
+120-second deadline. Historic releases without machine documents retain
+their original contract; incomplete sets fail closed.
+
+Acceptance evidence:
+
+- PR CI passed, including 18 production transaction tests and 6 TLS recovery
+  regression tests. Isolated failures covering missing content, invalid MIME,
+  canonical links, wrong bytes, nonempty HEAD, noindex and missing HTML
+  discovery were rejected and the previous release was restored where
+  applicable. Legacy rollback also passed.
+- [Production workflow 48321091323](https://github.com/Officialsayp/zolotoy-dev-frontend/actions/runs/48321091323)
+  completed successfully after the owner merged the PR. Both verify and
+  nginx-profile jobs and the production deployment succeeded.
+- Active release: `027975ed39cc02976193cf765eb15277f41252b8-48321091323-1`.
+  Previous release: `bd6e1ce64b2e8f0650afc7304b838505843433c1-48274616301-1`.
+  The deployment log reports all twelve Markdown documents and llms.txt
+  passed smoke and activation succeeded at 14:21:41 UTC.
+- Independent read-only SSH verification confirmed the exact stored manifest
+  inventory and SHA-256 of all 120 files, active release identity, and local
+  HTTPS smoke in 1.263 seconds. An additional public HTTPS check from the VPS,
+  using normal DNS resolution and TLS verification, passed 26/26 GET/HEAD
+  checks for the 13 machine-readable documents and the public release identity.
+  This is not an independent geographic availability monitor.
+- No intentional production failure or rollback was performed. No host
+  configuration, DNS, TLS, privilege or retention changes were made. The
+  retired staging hostname was not contacted.
+
+The frontend [production runbook](https://github.com/Officialsayp/zolotoy-dev-frontend/blob/027975ed39cc02976193cf765eb15277f41252b8/docs/deployment/SELECTEL_PRODUCTION.md)
+records the updated smoke contract and the separate host retention policy.
+
 ## Confirmed from the source repositories
 
 **maxzolotoy.com — Officialsayp/saypix**:
