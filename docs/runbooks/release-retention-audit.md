@@ -6,6 +6,52 @@ last ran successfully on 2026-10-25 in `--apply` mode. Its journal contains no
 `DELETE:` entries, so the evidence does not demonstrate any release deletion.
 This review authorizes neither additional deletion nor changes to the live timer.
 
+## Current evidence — 2026-12-09 (B2)
+
+The historical 2026-10-31 inventory below predates public staging retirement.
+See [retirement evidence](retire-selectel-staging.md). Do not recreate the
+retired staging account, tree, certificate, or DNS record.
+
+The operator verified the production retention script's actual configuration:
+KEEP=5, minimum age 30 days, protected releases listed in per-site keep files,
+and the same persistent flock paths used by both production deployment
+layouts. The saypix deploy account has the required access to its release
+root and lock; Python 3 and curl are available. No retention settings or
+permissions were changed.
+
+[saypix PR #53](https://github.com/Officialsayp/saypix/pull/53) introduced
+a verified immutable CI artifact, strict archive and manifest checks,
+SHA-directory reuse only for identical files, atomic activation, and
+in-lock HTTPS smoke/rollback. The existing release layout and shared lock
+were preserved. See the [deployment runbook](https://github.com/Officialsayp/saypix/blob/9b0a984c02fede009992dcc8b18748cf76af03f3/docs/direct-origin-deployment.md).
+
+Acceptance evidence:
+
+- PR CI completed successfully, including isolated release tests, Nginx
+  verification, artifact upload/download byte comparison, Chrome and WebKit.
+- [Production workflow 48313678035](https://github.com/Officialsayp/saypix/actions/runs/48313678035)
+  completed successfully after the owner merged the PR. The deployment job
+  downloaded the exact verified artifact (ID 16291132060, attempt 1).
+- Release: `9b0a984c02fede009992dcc8b18748cf76af03f3`.
+  Previous: `be84ee91d91d2f0902649acbf0353cebe5de01ff`.
+  The deployment log reported archive SHA-256
+  `b53d8f4477d7da580998f8d1c24aa44c2d820638d050e1e9bf424030d431ca80`
+  and successful activation at 13:34:27 UTC. This is the tar.gz digest,
+  not the GitHub artifact ZIP digest.
+- An independent, unprivileged SSH read-only check confirmed that current
+  resolves to the new SHA directory and all 21 deployed files (323815
+  bytes total) match the exact committed dist inventory, lengths and Git
+  blob hashes. No rollback-pending marker remained. Local TLS/HTTP
+  byte-level smoke passed again; the public smoke step also succeeded.
+- Rollback, signal handling, stale release rejection and lock contention
+  were exercised in isolated tests. No deliberately faulty release was
+  deployed to production. SIGKILL/power-loss recovery and cross-release
+  availability of previously referenced immutable assets are documented
+  limitations, not proven guarantees.
+
+No additional pruning, host configuration, DNS, TLS or privilege changes
+were performed for this acceptance. Existing retention remains in effect.
+
 ## Confirmed from the source repositories
 
 **maxzolotoy.com — Officialsayp/saypix**:
@@ -13,7 +59,7 @@ This review authorizes neither additional deletion nor changes to the live timer
 `/var/www/maxzolotoy/releases/<commit SHA>`, with the active
 `/var/www/maxzolotoy/current` symlink. Atomic activation uses
 `/var/www/maxzolotoy/releases/.deploy-maxzolotoy.lock` plus flock.
-Its in-workflow deploy stage does not implement broad old-release pruning.
+Its in-workflow deploy stage does not implement broad old-release pruning. The following lock-path limitation describes the historical October audit; the December check above confirms the actual lock paths.
 The existing VPS release-prune timer and its successful execution are now
 confirmed by owner-supplied `systemctl` and `journalctl` output. Its service
 reported `Deployment lock: ACQUIRED`; exact on-server lock path and deployment
