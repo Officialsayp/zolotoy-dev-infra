@@ -1,24 +1,67 @@
 # Retire public Selectel staging
 
-Decision: 2026-12-09, approved by the owner. Status: **repository preparation;
-live retirement pending separate verified transaction**. This is not a DNS or
-VPS change receipt.
+Decision: 2026-12-09, approved by the owner. Status: **public staging retired;
+post-retirement backup evidence passed; staging GitHub Environment removal
+confirmed by the owner** (2026-12-09). Do not repeat this transaction.
 
-## Verified baseline
+## Completion evidence — 2026-12-09
 
-- `origin.zolotoy.dev` has its own DNS-only A record to the shared Selectel VPS.
+- [Frontend PR #33](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/33)
+  removed public staging deployment code and retained production deployment and
+  local reference fixtures. The subsequent
+  [production workflow](https://github.com/Officialsayp/zolotoy-dev-frontend/actions/runs/48274616301)
+  passed. [Infrastructure PR #2](https://github.com/Officialsayp/zolotoy-dev-infra/pull/2)
+  updated the clean-host recovery scope.
+- The reviewed Nginx retirement transaction passed syntax validation and
+  graceful reload. The operator recorded 68/68 production response comparisons.
+  The retired hostname returns HTTP 410 and rejects TLS handshakes; the old
+  web tree and account home were quarantined in a private, checksum-verified
+  archive. The dedicated deployment account is locked, expired and has a
+  non-login shell; it was not deleted.
+- Only the retired staging DNS A record was removed. Both authoritative
+  nameservers returned NXDOMAIN; production and other zone records were
+  preserved. Certbot removed only the dedicated retired certificate lineage;
+  four active lineages remain. CA revocation was not performed. Subsequent
+  production checks included 28/28 public Markdown responses and four TLS
+  hostnames. The production sites and origin for maxzolotoy.com remain active.
+- Temporary privileged access for the audit account was revoked; an
+  independent unprivileged sudo check rejected elevation.
+- Offsite backup and Restic check completed successfully at 10:55:10 and
+  10:55:13 UTC, respectively. A post-retirement Recovery Set passed local
+  size/SHA-256 validation, exact Nginx file comparison, both production-root
+  presence checks, four renewal-lineage checks, and exclusions for the retired
+  web tree, TLS live/archive paths and temporary sudo rule. The matching
+  encrypted remote snapshot (10:55:06 UTC, tag `site-recovery-v1`) contained
+  all four expected files; its retrieved manifest matched the local bytes.
+  Full identifiers and protected archive details remain in private operator
+  records. The new remote tarball was not independently retrieved or
+  restored; this is not a replacement-host recovery test.
+- The owner confirmed removing GitHub Environment `selectel-staging`.
+  Administration API verification was unavailable; `selectel-production`
+  is outside removal scope and must be retained.
+
+The public retirement and P0 backup checks are complete; the historical
+staging recovery archive is retained privately. Its separate offsite
+coverage and retention/destruction policy are not established by this check.
+Do not restore the retired hostname or credentials from older backups.
+
+## Historical pre-retirement baseline
+
+- Before retirement, `origin.zolotoy.dev` had its own DNS-only A record to the shared Selectel VPS.
   No Cloudflare Worker routes were present in the zone at inspection.
 - Last successful manual staging workflow: 2026-10-18, run 39130464671.
-- Staging has its own `/var/www/zolotoy-dev/releases/current` pointer and
+- Staging had its own `/var/www/zolotoy-dev/releases/current` pointer and
   `zolotoydeploy` SSH identity. Production uses `zolotoyprod`,
   `/var/www/zolotoy-dev-production/current` and separate locking/rollback.
-- Nginx currently has separate staging HTTP/HTTPS virtual hosts and a separate
+- Nginx previously had separate staging HTTP/HTTPS virtual hosts and a separate
   certificate lineage. Verify the actual certificate SANs/renewal scope before
   removal.
 - Existing site Recovery Sets omit the staging site tree. Archive it explicitly
   before changing the host. A backup job result is not proof of a full restore.
 
-## Ordered transaction
+## Historical ordered transaction (reference only — completed)
+
+Do not execute again on the current production host.
 
 1. Merge the reviewed frontend retirement PR after CI; ensure no staging
    deployment is running. Disable the retired staging GitHub Environment and
