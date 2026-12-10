@@ -87,7 +87,7 @@ first production workflow is added.
 - [Deployment plan](docs/deployment-plan.md)
 - [Security baseline](docs/security.md)
 - [VPS security hardening evidence](docs/runbooks/vps-security-hardening.md)
-- [Nginx default-reject candidate and safe installation gate](docs/runbooks/nginx-default-reject.md)
+- [Nginx default-reject runbook and live acceptance](docs/runbooks/nginx-default-reject.md)
 - [Observability](docs/observability.md)
 - [Backup and restore plan](docs/backups.md)
 - [Bootstrap Selectel runbook](docs/runbooks/bootstrap-selectel.md)

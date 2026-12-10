@@ -82,9 +82,11 @@ units and retired staging tree were absent. Queried the exact new remote
 Restic snapshot and confirmed all four Recovery Set files were present.
 Existing verified local retention remains 14 sets; no manual remote prune.
 
-Recovery Set does not yet include /etc/apparmor.d or /etc/sysctl.d;
-stock package versions/defaults are recorded, but custom profile/sysctl
-recovery coverage is a D2 follow-up. Neither a full clean-host recovery nor
+The 05:57 UTC Recovery Set initially lacked /etc/apparmor.d and /etc/sysctl.d.
+This gap was closed in the subsequent maintenance window: the 06:35 UTC
+Recovery Set includes /etc/apparmor, /etc/apparmor.d and /etc/sysctl.d,
+with all 345 regular files verified against live bytes and metadata. See
+[expanded backup evidence](../backups.md). Neither a full clean-host recovery nor
 actual certificate renewal was tested here. Certbot and offsite timers
 remain active; the recent Certbot invocation succeeded without proving
 certificate issuance. Unattended security origins remain configured.
@@ -99,4 +101,5 @@ ordinary site deployments. Do not broaden privilege permanently or add a
 standing bypass. C1 server-side work is accepted with these explicit
 residual checks; it is not a claim of exhaustive system security.
 
-C2 is prepared separately as a reviewed [default-reject candidate](nginx-default-reject.md).
+C2 was subsequently installed and accepted; see the
+[default-reject runbook and live evidence](nginx-default-reject.md).

@@ -1,6 +1,6 @@
-# Nginx explicit default reject — C2 candidate
+# Nginx explicit default reject — C2 runbook and live evidence
 
-**Status: candidate only; not installed on the production VPS.**
+**Status: installed and accepted on the production VPS on 2026-12-10.**
 
 The observed Nginx 1.28.3 Ubuntu wrapper includes four active HTTP/TLS
 hostnames (maxzolotoy.com, www.maxzolotoy.com, origin.maxzolotoy.com and
@@ -77,3 +77,44 @@ security headers, and application route configuration are untouched.
 
 No deployment job is added here, no live configuration changes are
 performed by CI, and no retired site is recreated.
+
+## Live acceptance — 2026-12-10
+
+After [infra PR #12](https://github.com/Officialsayp/zolotoy-dev-infra/pull/12)
+merged and both main workflows passed, re-read the exact snippet from
+main commit `455011a668a53bbfa745665246ba359e0af71ea6`. The original live
+wrapper and routing profiles matched the reviewed baseline. Installed
+`/etc/nginx/default-reject.conf` and one explicit include inside http,
+after checking the staged wrapper with nginx -t. The operation preserved
+the original wrapper in a root-only recovery directory and armed a separate
+five-minute systemd rollback before replacing either live file. The
+graceful reload retained the Nginx main PID.
+
+- 148 known-host response signatures matched before/after, including GET
+  body hashes, HEAD headers, status, protocol, MIME, canonical Link,
+  redirects, caching, noindex, range/conditional/method behavior, static
+  resources, all public Markdown, llms.txt and synthetic known-host ACME
+  challenge content. No production challenge was modified; the synthetic
+  file was removed. The first pre-apply diagnostic incorrectly interpreted
+  curl --head output as body and stopped before modifying Nginx; corrected
+  measurement before installation.
+- All 14 negative IPv4/IPv6 loopback Host/SNI checks passed: unknown/no
+  Host, unknown/no SNI, retired hostname and known SNI with unknown Host.
+  TLS rejection was checked for the unrecognized_name alert, not merely a
+  certificate-name mismatch.
+- A new Gateway connection verified 11 public HTTPS responses and verified
+  TLS/HTTP2; six direct raw TLS HEAD checks over IPv4/IPv6 confirmed zero
+  body bytes. Both release pointers remained unchanged. Cancelled timed
+  rollback after independent acceptance. Public probes originated from the
+  VPS; no independent external IPv6 or regional monitoring claim.
+- Final configuration SHA-256:
+  - `nginx.conf`: `e577c7f7f469ad17e3eae6a8689b0b05e9cab610084606311ea5377552fa26f2`
+  - `default-reject.conf`: `a9461cce031ea8123ff58433ca5036dd50db8c04d3fe51319491b114efc40b52`
+- The subsequent C3 profile change preserved these two hashes and passed
+  all 14 C2 negative tests again. See
+  [VPS security baseline](../security.md) and [backup evidence](../backups.md).
+  The fresh Recovery Set includes both files, verified against live bytes.
+
+The rollback instructions above describe the original C2 transaction. For
+later changes, use the immediate pre-change baseline; do not restore an
+old wrapper blindly over a newer reviewed configuration.

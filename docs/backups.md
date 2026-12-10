@@ -113,6 +113,59 @@ non-disruptive deploy/release retention and locking alignment with existing
 GitHub Actions, backup cadence monitoring and S3 retention monitoring.
 No automatic deletion should be implemented as part of a read-only audit.
 
+## Expanded configuration recovery scope — 2026-12-10 (D2.1)
+
+The current backup script at /usr/local/sbin/site-recovery.py was reviewed
+against its observed SHA-256. Added exactly three configuration paths to
+both BASE_PATHS and the local required-path list:
+`etc/apparmor`, `etc/apparmor.d`, and `etc/sysctl.d`. The existing
+recovery schema, credential handling, deployment/recovery locks, local
+rotation and offsite operations are unchanged. The new directories
+contained only root-owned directories and regular files, no symlinks,
+hardlinks or group/other-writable entries at review. Ran the actual
+candidate local() function with isolated ROOT and STATE under the existing
+locks, no real backup directory or remote upload/rotation. Verified
+archive size/hash, all 345 new regular files byte-for-byte, owner/mode,
+C2 config and both production roots. Installed the tested script by atomic
+replacement with exact previous source retained root-only.
+
+Script SHA-256 before:
+`07ad254983c86fa8595add65de6154499924894453c67165e2bb45a9983f9af4`.
+After:
+`b8f3297e76d31f859a5562c26fc5f09ff551fb2132e0a6b07426eef4674472ec`.
+
+After C2 and C3 live acceptance, removed temporary Gateway sudo rule and
+expiry units before starting the existing offsite service. Both offsite
+and full Restic check returned success with fresh exit timestamps
+06:35:56 and 06:36:01 UTC respectively. Verified the new 1,546,746-byte
+archive against manifest SHA-256/size, exact live SSH config, four Nginx
+files, updated recovery script, all 345 new config files with owner/mode,
+four active certificate renewal lineages, both production roots and
+AppArmor/tar package versions. Temporary privilege/rollback units and
+retired staging tree absent. Queried the exact new remote snapshot and
+verified all four Recovery Set files in it; full Restic read-data check
+passed. The repository archive inspector independently accepted
+1,047 entries (782 regular files, 156 directories, 109 symlinks) in
+metadata-only mode. This is **not** extraction or clean-host restore
+approval; symlink targets remain unvalidated for extraction.
+
+The pre-backup metadata inventory showed 48 tagged recovery snapshots
+over 42 UTC dates and 70 total Restic snapshots. Raw-data stats estimated
+69,028,293 unique referenced compressed bytes and 498 blobs across that
+repository. This is not the S3 billable size or verified provider retention
+policy. Local rotation retained 14 validated sets after the new upload.
+No remote forget/prune, deletion, bucket policy or credentials changed.
+The original backup scope is otherwise preserved, including the deliberate
+exclusion of password hashes and Restic credentials. Temporary privilege
+rules/units must continue to be removed before maintenance backups;
+do not restore transient administrative units from historical state.
+
+Remaining D2 work: external backup freshness/dead-man alert, provider
+IAM/retention/versioning and deletion-resistance assessment, owner-side
+independent recovery access recheck, and periodic restore rehearsal.
+No automatic remote deletion or paid infrastructure is authorized by this
+scope change.
+
 ## Pre-deploy rule
 
 Any migration that can make rollback unsafe requires a backup/restore assessment

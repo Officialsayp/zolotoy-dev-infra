@@ -142,9 +142,12 @@ is configured.
 - The final ruleset GET audit on 2026-12-10 verified all four active rulesets,
   original checks preserved, new dependency-review checks bound to GitHub
   Actions, and CodeQL thresholds as above. This is configuration evidence:
-  the first ordinary merge after the final ruleset update is still required
-  to demonstrate operational compatibility. Do not manufacture a failed
-  production merge or intentionally introduce vulnerabilities for testing.
+  ordinary infra PR #11 subsequently merged with all required checks. Infra
+  PR #12 was actually blocked by the required CodeQL results check after a
+  High finding in its TLS test client despite successful analysis jobs;
+  explicit TLS 1.2 minimum corrected the test, and the gate then reported
+  no new alerts before merge. No suppression, threshold relaxation or
+  deliberately introduced vulnerability was used.
 
 Residual scope: private repository rulesets remain unavailable on the current
 plan. Account MFA and credential scope audit are separate roadmap items.
@@ -154,8 +157,57 @@ when dependencies, modules, workflows or repository visibility change.
 ## VPS security
 
 See the [C1 VPS security hardening evidence](runbooks/vps-security-hardening.md)
-and the [C2 explicit default-reject candidate](runbooks/nginx-default-reject.md).
-The candidate is not yet installed on the live Nginx instance.
+and the [C2 explicit default-reject runbook](runbooks/nginx-default-reject.md).
+C2 is installed and accepted on the existing VPS as of 2026-12-10.
+
+### C3 — production HTTPS security response headers (2026-12-10)
+
+The exact reviewed Nginx profile from
+[frontend PR #44](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/44),
+head `66188a862f43a19e0a8f058dd96121be2e621b13`, was installed on the VPS
+**after all PR workflows and the required CodeQL results gate passed**,
+before owner merge as required by the frontend deployment runbook.
+The ordinary content deployment does not install these files.
+
+- X-Content-Type-Options: nosniff
+- X-Frame-Options: DENY
+- Referrer-Policy: strict-origin-when-cross-origin
+- Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+The existing headers-more module sets singleton values at server scope;
+the redundant njs 416-only nosniff assignment was removed. Scope is the
+zolotoy.dev HTTPS routing profile, including demo/MSW, operational endpoints,
+errors and redirects. No CSP, HSTS, CORS or HTTP wrapper change. The retired
+staging host remains retired; Worker/Caddy are reference routing fixtures.
+
+The exact candidate passed isolated Nginx tests (including 200, 206, 304,
+307, 308, 400, 404, 405, 416 and synthetic 503), full Worker/Caddy E2E,
+Dependency Review, Nginx CI and CodeQL. The live wrapper candidate passed
+nginx -t before the two-file atomic replacements and one graceful reload.
+The root-only backup and independent five-minute rollback were retained
+until acceptance. Live response comparison: 165/165 matched except intended
+header changes; 80 responses had exact singleton security header policy
+(statuses 200, 206, 304, 307, 308, 404, 405, 416). All 14 C2 negative tests
+passed again. A new SSH connection verified nine public zolotoy.dev HTTPS
+header checks, three other known-host public HTTPS checks and six raw TLS
+HEAD no-body checks. TLS validation remained enabled, HTTP/2 preserved,
+both production release pointers unchanged, no failed units; rollback timer
+cancelled after acceptance. No VPS or Nginx restart.
+
+Installed SHA-256:
+
+- `/etc/nginx/zolotoy-routes.conf`:
+  `f05034ad6930000a9cfbd0d7371100e85f8bdcb36d9f153c89536933d494c896`
+- `/etc/nginx/zolotoy-routes.js`:
+  `7f5bb8a5ff368bb36791bf382c46323151e5cc81263f148721ed52c0864bd80f`
+
+The owner still needs to merge frontend #44 and confirm its normal
+post-merge production deployment, which also exercises the earlier
+zolotoyprod SSH restrictions. C1 residual owner gates remain in the
+[C1 evidence](runbooks/vps-security-hardening.md). The maintenance sudo
+rule/timer were removed and a fresh unprivileged connection confirmed sudo
+denied. The updated profile and C2 wrapper are protected by the new
+[verified offsite Recovery Set](backups.md).
 
 ## Application security boundary
 
