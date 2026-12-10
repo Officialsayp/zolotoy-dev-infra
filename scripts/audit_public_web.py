@@ -48,6 +48,33 @@ def finite_number(value):
     return value
 
 
+def failed_accessibility(report):
+    """Report only failed audit IDs, counts and bounded public DOM selectors."""
+    refs = report["categories"]["accessibility"].get("auditRefs")
+    if not isinstance(refs, list):
+        raise ValueError("Missing accessibility audit references")
+    failures = []
+    for ref in refs:
+        key = ref["id"]
+        audit = report["audits"].get(key, {})
+        score = audit.get("score")
+        if type(score) not in (int, float) or not 0 <= score < 1:
+            continue
+        if audit.get("scoreDisplayMode") in ("manual", "informative", "notApplicable"):
+            continue
+        items = audit.get("details", {}).get("items", [])
+        items = items if isinstance(items, list) else []
+        selectors = []
+        for item in items[:20]:
+            node = item.get("node") if isinstance(item, dict) else None
+            selector = node.get("selector") if isinstance(node, dict) else None
+            if isinstance(selector, str) and selector and len(selector) <= 300:
+                selectors.append(selector)
+        failures.append({"id": key, "score": score, "item_count": len(items),
+                         "selectors": selectors})
+    return failures
+
+
 def summarize_report(report, url):
     if (report.get("runtimeError") or report.get("lighthouseVersion") != VERSION
             or report.get("requestedUrl") != url
@@ -68,6 +95,7 @@ def summarize_report(report, url):
         "scores": scores,
         "metrics": metrics,
         "benchmark_index": report.get("environment", {}).get("benchmarkIndex"),
+        "failed_accessibility": failed_accessibility(report),
         "throttling": settings.get("throttling"),
         "screen_emulation": settings.get("screenEmulation"),
     }

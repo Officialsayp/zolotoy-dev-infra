@@ -17,6 +17,7 @@ class PerformanceReportTests(unittest.TestCase):
             "categories": {key: {"score": 0.99} for key in audit.CATEGORIES},
             "audits": {key: {"numericValue": 10} for key in audit.METRICS},
         }
+        self.report["categories"]["accessibility"]["auditRefs"] = []
 
     def test_summary(self):
         self.assertEqual(audit.summarize_report(self.report, self.url)["scores"]["performance"], 99)
@@ -37,6 +38,22 @@ class PerformanceReportTests(unittest.TestCase):
                 sample["audits"]["speed-index"]["numericValue"] = value
                 with self.assertRaises(ValueError):
                     audit.summarize_report(sample, self.url)
+
+    def test_accessibility_diagnostics(self):
+        self.report["categories"]["accessibility"]["auditRefs"] = [
+            {"id": "color-contrast"}, {"id": "manual-audit"}, {"id": "passing"},
+        ]
+        self.report["audits"].update({
+            "color-contrast": {"score": 0, "details": {"items": [
+                {"node": {"selector": ".example", "snippet": "not emitted"}},
+            ]}},
+            "manual-audit": {"score": 0, "scoreDisplayMode": "manual"},
+            "passing": {"score": 1},
+        })
+        result = audit.summarize_report(self.report, self.url)["failed_accessibility"]
+        self.assertEqual(result, [{"id": "color-contrast", "score": 0,
+                                  "item_count": 1, "selectors": [".example"]}])
+        self.assertNotIn("not emitted", str(result))
 
     def test_aggregate_median_and_range(self):
         sample = audit.summarize_report(self.report, self.url)

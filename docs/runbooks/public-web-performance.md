@@ -23,3 +23,12 @@ After an authorized candidate deployment, compare against this baseline
 using the same audit version, mobile simulation and comparable runner
 conditions; report variance and actual payload changes separately. Do not
 repeat failed PSI requests just to obtain a score.
+
+Failed numeric accessibility audits are also summarized using audit IDs,
+item counts and bounded public DOM selectors only. No raw HTML, node text,
+full reports or screenshots are retained. The initial six-run observation
+found Saypix performance 92/100/100, all other categories 100; frontend
+performance 97/97/96, accessibility 96 in all samples, other categories 100.
+Median LCP was 0.900 s and 2.174 s respectively. This is pre-gzip evidence;
+variation is retained and a failing accessibility audit is a diagnostic,
+not authorization to redesign the interface.
