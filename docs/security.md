@@ -224,3 +224,11 @@ The earlier C3-only header configuration is superseded by the deployed E2
 policy. Both sites passed ordinary production deployments after SSH Hardening.
 See [live E2 and drift runbook](runbooks/e2-security-drift.md) for the
 rollback-ready rollout, exact observed baseline and remaining gates.
+
+## E4 — account and credential scope audit (2026-12-10)
+
+Cloudflare 2FA, both exact production Environment branch policies and
+non-bypass settings, restricted HetrixTools API operations and the Gateway
+managed SSH identity/no-sudo state were verified. Account recovery factors,
+full token/session inventories and Selectel effective IAM still need owner
+verification. See [account and backup access review](runbooks/account-and-backup-access.md).

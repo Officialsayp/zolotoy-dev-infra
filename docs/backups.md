@@ -192,3 +192,15 @@ No actual snapshot deletion, retention, access key or bucket policy was
 changed. The operator retains exact snapshot identifiers privately.
 See [recovery health runbook](runbooks/recovery-health.md) for the non-secret
 reference implementation, restore dependency and remaining gates.
+
+## D2 — deletion-resistance design and current recovery recheck
+
+The post-E2 18:36 UTC Recovery Set was uploaded, fully checked and retrieved
+with matching SHA-256 after temporary sudo revocation. The older independent
+Mac evidence remains historical. Owner has confirmed both Email and Telegram
+notification channels in the assigned contact list; a deliberate end-to-end
+outage/recovery notification test has not been performed. Separate S3 routine,
+recovery and maintenance identities are proposed, not installed. No live
+policy, credentials, lifecycle, Object Lock or snapshot deletion changed.
+See [account and backup access review](runbooks/account-and-backup-access.md)
+for the disposable-repository acceptance plan and independent current restore gate.
