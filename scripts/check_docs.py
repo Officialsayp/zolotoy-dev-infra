@@ -25,6 +25,8 @@ REQUIRED = [
     'docs/runbooks/release-retention-audit.md',
     'docs/runbooks/retire-selectel-staging.md',
     'docs/adr/README.md',
+    'docs/runbooks/recovery-health.md', 'scripts/recovery_health.py',
+    'scripts/recovery_heartbeat_check.py', 'tests/test_recovery_health.py',
 ]
 LINK_RE = re.compile(r'(?<!!)\[[^\]]+\]\(([^)]+)\)')
 SECRET_NAMES = {'.env', 'id_rsa', 'id_ed25519', 'terraform.tfvars'}

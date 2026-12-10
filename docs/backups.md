@@ -160,8 +160,8 @@ exclusion of password hashes and Restic credentials. Temporary privilege
 rules/units must continue to be removed before maintenance backups;
 do not restore transient administrative units from historical state.
 
-Remaining D2 work: external backup freshness/dead-man alert, provider
-IAM/retention/versioning and deletion-resistance assessment, owner-side
+Remaining D2 work at that earlier checkpoint included external backup freshness,
+provider IAM/retention/versioning and deletion-resistance assessment, owner-side
 independent recovery access recheck, and periodic restore rehearsal.
 No automatic remote deletion or paid infrastructure is authorized by this
 scope change.
@@ -172,3 +172,23 @@ Any migration that can make rollback unsafe requires a backup/restore assessment
 before production deployment. Never use `docker compose down -v` or delete
 stateful data as part of routine rollback. Do not promise automatic rollback
 across incompatible schema migrations.
+
+## Recovery health monitoring — 2026-12-10
+
+The existing daily/weekly jobs are now monitored by a separate local freshness
+assessment and external private heartbeat. First provider acceptance and a
+subsequent automatic scheduled heartbeat were observed; delivered notifications
+still need owner verification. After temporary privilege revocation, the final
+15:18 UTC offsite backup and full Restic check succeeded. The exact remote
+archive matched the local SHA-256 and contained all six reviewed monitoring
+files plus the active SSH configuration, with expected modes and owners.
+Temporary privileges and the heartbeat credential were absent. S3 versioning
+was confirmed enabled; Object Lock/lifecycle were not configured in the
+inspected bucket. The ACL had no public group grant and the observed policy
+had no wildcard-principal Allow statement; effective IAM deletion permissions
+remain unverified. A read-only retention dry run against 51 tagged recovery
+snapshots proposed keeping 20 and removing 31 (14 daily/8 weekly/6 monthly).
+No actual snapshot deletion, retention, access key or bucket policy was
+changed. The operator retains exact snapshot identifiers privately.
+See [recovery health runbook](runbooks/recovery-health.md) for the non-secret
+reference implementation, restore dependency and remaining gates.
