@@ -160,8 +160,8 @@ exclusion of password hashes and Restic credentials. Temporary privilege
 rules/units must continue to be removed before maintenance backups;
 do not restore transient administrative units from historical state.
 
-Remaining D2 work: external backup freshness/dead-man alert, provider
-IAM/retention/versioning and deletion-resistance assessment, owner-side
+Remaining D2 work at that earlier checkpoint included external backup freshness,
+provider IAM/retention/versioning and deletion-resistance assessment, owner-side
 independent recovery access recheck, and periodic restore rehearsal.
 No automatic remote deletion or paid infrastructure is authorized by this
 scope change.
@@ -172,3 +172,15 @@ Any migration that can make rollback unsafe requires a backup/restore assessment
 before production deployment. Never use `docker compose down -v` or delete
 stateful data as part of routine rollback. Do not promise automatic rollback
 across incompatible schema migrations.
+
+## Recovery health monitoring — 2026-12-10
+
+The existing daily/weekly jobs are now monitored by a separate local freshness
+assessment and external private heartbeat. First provider acceptance was
+observed; scheduled repetition and delivered notifications still need
+verification. An exact archive retrieved from the post-SSH-hardening remote
+snapshot matched the local SHA-256. S3 versioning was confirmed enabled;
+Object Lock/lifecycle were not configured in the inspected bucket. No remote
+snapshot deletion, retention, access key or bucket policy was changed.
+See [recovery health runbook](runbooks/recovery-health.md) for the non-secret
+reference implementation, restore dependency and remaining gates.

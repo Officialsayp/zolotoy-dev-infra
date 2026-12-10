@@ -14,15 +14,15 @@ logs into Git.
   allowances and standard stateful/ICMP/DHCP/multicast rules for both families.
   Provider-side firewall and independent IPv6 reachability were not verified.
 - SSH syntax and sudoers syntax passed. Password and keyboard-interactive
-  SSH authentication disabled; root key login remains allowed
-  (PermitRootLogin prohibit-password). Deployment and audit accounts have locked
+  SSH authentication disabled; at the initial audit root key login remained allowed
+  (PermitRootLogin prohibit-password). See the subsequent hardening below. Deployment and audit accounts have locked
   passwords and no permanent sudo. Home, .ssh and authorized_keys ownership
   and modes were checked; the active deployment and Gateway keys are distinct.
   Admin keys overlap across root/maxim and one also appears under deploy.
   Unobserved keys were not deleted or rotated; owner identity review remains.
 - The owner independently logged in as maxim and authenticated sudo to root.
-  Keep root key access until emergency Selectel console access is verified
-  and a fresh alternative administrative session is confirmed.
+  Direct root access was retained until emergency Selectel console access and
+  a fresh alternative administrative session were confirmed.
 - The owner's seven-day journal window showed 104 accepted public-key events,
   zero accepted password events, and approximately 4,709 Invalid user events
   from 381 source addresses. Counts are log events, not unique attacks;
@@ -94,12 +94,31 @@ Journal retention is persistent, SystemMaxUse=200M, SystemKeepFree=1G,
 MaxRetentionSec=30day; logrotate dry run reported no errors. No OOM
 events in the observed seven-day window; no swap changes.
 
-Outstanding operator gates: Selectel console/provider firewall confirmation,
-owner identification of unused/overlapping admin keys, decision on removing
-direct root key login after a verified break-glass path, and the next
-ordinary site deployments. Do not broaden privilege permanently or add a
+Outstanding operator gates at the initial checkpoint included Selectel console/
+provider firewall confirmation, owner identification of unused/overlapping
+admin keys, direct root key login decision and the next ordinary deployments.
+The console and alternative access gates have since been verified. Do not broaden privilege permanently or add a
 standing bypass. C1 server-side work is accepted with these explicit
 residual checks; it is not a claim of exhaustive system security.
 
 C2 was subsequently installed and accepted; see the
 [default-reject runbook and live evidence](nginx-default-reject.md).
+
+## Subsequent C1.4–C1.7 evidence — 2026-12-10
+
+After independent emergency-console and maxim + sudo verification, a staged
+SSH transaction disabled X11/agent forwarding, set LoginGraceTime 30 and
+MaxAuthTries 4, then separately disabled direct root SSH login. Both steps
+used exact backups and timed rollback. New maxim and unprivileged Gateway
+connections succeeded, rollback timers were cancelled, effective policy
+for all five accounts matched, and a fresh Recovery Set and Restic check
+passed. No accepted root SSH login was observed in the subsequent sampled
+window. Existing deploy shell/SCP/SFTP behavior was preserved by configuration;
+actual next ordinary production deployments remain the CI acceptance gate.
+
+The already installed stock Chrony and Rsyslog AppArmor profiles now apply
+to the running processes following individually controlled service restarts.
+Clock sync and actual journal/syslog delivery were verified; no new denials
+for either daemon during acceptance. No custom Nginx/SSH profile or new
+Fail2ban service was introduced. No swap or firewall changes were justified.
+See [recovery health](recovery-health.md) for the independent backup monitor.

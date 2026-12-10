@@ -1,0 +1,26 @@
+[Unit]
+Description=Send HetrixTools heartbeat only after successful recovery health assessment
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+SupplementaryGroups=gateway-audit
+UMask=0077
+LoadCredential=heartbeat:/root/.config/hetrixtools/recovery-heartbeat.curl
+ExecCondition=/usr/local/sbin/maxzolotoy-recovery-heartbeat-check
+ExecStart=/usr/bin/curl --config %d/heartbeat --proto =https --silent --show-error --fail --max-time 10 --retry 1 --retry-delay 2 --output /dev/null --write-out "Heartbeat HTTP %%{http_code}\n"
+TimeoutStartSec=30s
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictSUIDSGID=yes
+LockPersonality=yes

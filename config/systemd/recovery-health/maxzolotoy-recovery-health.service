@@ -1,0 +1,25 @@
+[Unit]
+Description=Read-only backup and integrity-check freshness monitor
+
+[Service]
+Type=oneshot
+User=root
+Group=gateway-audit
+UMask=0077
+ExecStart=/usr/local/sbin/maxzolotoy-recovery-health
+StateDirectory=site-recovery-health
+StateDirectoryMode=0750
+TimeoutStartSec=30s
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+PrivateTmp=yes
+PrivateDevices=yes
+PrivateNetwork=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictSUIDSGID=yes
+LockPersonality=yes
