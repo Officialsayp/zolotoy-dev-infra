@@ -25,7 +25,9 @@ includeSubDomains/preload change or HTTP/ACME header was introduced.
 - The ordinary site deploy does not install Nginx configuration. Source
   reference sync: [saypix #61](https://github.com/Officialsayp/saypix/pull/61)
   and [frontend #46](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/46).
-  Their CI and merges are separate acceptance gates.
+  Both source-sync PRs subsequently passed CI and merged. The later frontend
+  #47 gzip rollout updated the routing digests in the drift manifest (infra
+  #21); the subsequent ordinary deployments and final public audit passed.
 - Temporary maintenance sudo was revoked before the final 18:36 UTC
   Recovery Set. Offsite upload, full Restic check and retrieval of the
   exact remote archive with matching SHA-256 succeeded. The archive
