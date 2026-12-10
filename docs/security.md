@@ -151,6 +151,12 @@ plan. Account MFA and credential scope audit are separate roadmap items.
 No paid security features were required. Revisit alert triage and scan coverage
 when dependencies, modules, workflows or repository visibility change.
 
+## VPS security
+
+See the [C1 VPS security hardening evidence](runbooks/vps-security-hardening.md)
+and the [C2 explicit default-reject candidate](runbooks/nginx-default-reject.md).
+The candidate is not yet installed on the live Nginx instance.
+
 ## Application security boundary
 
 Infrastructure does not replace application controls:
