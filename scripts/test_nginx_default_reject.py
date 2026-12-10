@@ -64,7 +64,8 @@ def rejected_tls(ip, tls_port, sni, cert):
     # Negative test: trust the fixture certificate, but do not require a hostname
     # match. We must observe the server's TLS alert, not a client name mismatch.
     address = f"[{ip}]:{tls_port}" if ":" in ip else f"{ip}:{tls_port}"
-    args = ["openssl", "s_client", "-connect", address, "-CAfile", str(cert), "-verify_return_error"]
+    args = ["openssl", "s_client", "-connect", address, "-CAfile", str(cert),
+            "-verify_return_error", "-min_protocol", "TLSv1.2"]
     args += ["-noservername"] if sni is None else ["-servername", sni]
     result = subprocess.run(args, input="", text=True, capture_output=True, timeout=6)
     require(result.returncode != 0 and
@@ -150,6 +151,9 @@ http {{
                 raise RuntimeError("Fixture Nginx did not start")
 
             trusted = ssl.create_default_context(cafile=str(cert))
+            trusted.minimum_version = ssl.TLSVersion.TLSv1_2
+            require(trusted.verify_mode == ssl.CERT_REQUIRED and trusted.check_hostname,
+                    "TLS certificate and hostname verification must remain enabled")
             count = 0
             for ip in ("127.0.0.1", "::1"):
                 cases = [
