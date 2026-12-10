@@ -1,0 +1,44 @@
+name: Public web performance audit
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/public-web-performance.yml'
+      - 'scripts/audit_public_web.py'
+      - 'tests/test_audit_public_web.py'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-web-performance-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  audit:
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+      - name: Run bounded mobile public-site audit
+        shell: bash
+        run: |
+          set -euo pipefail
+          export CHROME_PATH="$(command -v google-chrome)"
+          "$CHROME_PATH" --version
+          node --version
+          npm --version
+          work="$RUNNER_TEMP/lighthouse-isolated"
+          mkdir -m 700 "$work"
+          npm --prefix "$work" install --ignore-scripts --no-audit --no-fund --save-exact lighthouse@13.5.0
+          sha256sum "$work/package-lock.json"
+          python3 -B scripts/audit_public_web.py \
+            --lighthouse "$work/node_modules/.bin/lighthouse" \
+            --output-dir "$RUNNER_TEMP/lighthouse-results"
