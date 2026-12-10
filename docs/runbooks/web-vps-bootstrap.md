@@ -24,8 +24,10 @@ The reviewed [web baseline playbook](../../iac/web-baseline.yml) does only:
 2. Refuse hosts with any existing `current` site pointers (production or staging).
 3. Install Ubuntu repository baseline packages: Nginx with njs/headers-more/stream
    modules, Certbot, Restic and operational CLI dependencies.
-4. Create the password-locked, unprivileged `zolotoyprod`
-   account. The retired staging account `zolotoydeploy` is not provisioned. The playbook **does not** authorize SSH keys or grant sudo rights.
+4. Create separate password-locked, unprivileged `deploy` (Saypix) and
+   `zolotoyprod` (frontend) identities with their own primary groups and no
+   supplementary groups. The retired staging account `zolotoydeploy` is not
+   provisioned. The playbook **does not** authorize SSH keys or grant sudo rights.
 5. Create the reviewed production release parents and a root-only
    recovery-directory placeholder.
 
@@ -34,17 +36,24 @@ Package versions intentionally use `state: present`, not exact historical patch
 pins: the 2026-10-31 versions are evidence, while a clean Ubuntu mirror can have
 newer security updates. Validate Nginx module compatibility on the new host.
 
-Installing Nginx packages can start the distribution's **default** service.
-Keep a new VPS isolated from public production DNS, use a restrictive provider
-security group, and assume nothing about firewall rules. The playbook does not
+The package task sets `policy_rc_d: 101` to suppress package-triggered
+service starts. This does not establish a firewall or prove the absence of
+listeners. Keep a new VPS isolated from production DNS and public traffic
+with a restrictive provider security group. The package task stops rather
+than removing existing packages automatically; if Chrony conflicts with a
+preinstalled time-sync service on a particular image, review that conflict
+on the disposable host before authorizing a separate package transition. The playbook does not
 activate UFW, issue/reuse TLS certificates, write Nginx configuration, install
 systemd recovery jobs, reload services, copy credentials, or change the old host.
 
-The `/var/www/maxzolotoy` site tree is **not recreated by this phase** because
-its deploy identity and full ownership have not yet been reviewed. Restore the
-correct tree from the verified backup and confirm owner/group identities
-**before** enabling deployment workflows. The production release directories created by this phase are
-empty placeholders only and are not production releases. The legacy staging
+Both site parents and `releases` directories are now created as empty
+placeholders with mode 0755 and their respective deploy identity. A read-only
+VPS observation on 2026-12-10 confirmed the matching owner/group/mode of
+both directory pairs, separate deploy locks (0600) and active Chrony,
+Rsyslog and AppArmor packages. Package names are included in the baseline;
+no historical numeric UID/GID is forced and no release lock or current
+pointer is copied. Reconcile ownership by identity, not archived numeric IDs,
+before enabling deployment workflows. These placeholders are not production releases. The legacy staging
 pointer remains a safety guard against applying this playbook on an old live host.
 
 ## Controller requirements and safe CI verification
@@ -120,3 +129,15 @@ separately authorized activation.
 
 Reference: [portable VPS disaster recovery](portable-vps-migration.md) and
 [observed backup/recovery evidence](../backups.md).
+
+## Disposable package/bootstrap test — F2 preparation
+
+The existing Ubuntu 26.04 CI container additionally runs the reviewed
+playbook against a local, ephemeral inventory with no production credentials,
+network target or live-site mount. The fixture checks the authorization
+rejection, both locked identities and directory owners/modes, a second
+idempotent check-mode run, and rejection of a dangling current pointer.
+Package installation runs only inside that disposable container. This is a
+partial package/user/directory test, not a restored VM, systemd/AppArmor
+runtime test, actual archive recovery, HTTPS or DNS cutover rehearsal.
+Do not apply on the original VPS or relax the clean-host guards to pass CI.
