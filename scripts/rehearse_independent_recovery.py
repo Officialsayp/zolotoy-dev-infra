@@ -104,7 +104,14 @@ def stage_reviewed_configs(directory, stage, manifest, records, baseline):
                 if len(data) != member.size or hashlib.sha256(data).hexdigest() != row["sha256"]:
                     raise recovery.RecoveryError("Archived file differs from reviewed baseline")
                 path = stage / rel
-                path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                parent = stage
+                for part in Path(rel).parts[:-1]:
+                    parent /= part
+                    parent.mkdir(mode=0o700, exist_ok=True)
+                    info = parent.lstat()
+                    if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid()
+                            or stat.S_IMODE(info.st_mode) != 0o700):
+                        raise recovery.RecoveryError("Unsafe configuration stage directory")
                 with path.open("xb") as out:
                     out.write(data)
                 path.chmod(0o600)
