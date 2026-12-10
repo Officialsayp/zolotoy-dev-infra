@@ -40,6 +40,8 @@ jobs:
             --mount "type=bind,source=$GITHUB_WORKSPACE/config,target=/workspace/config,readonly" \
             --mount "type=bind,source=$GITHUB_WORKSPACE/scripts,target=/workspace/scripts,readonly" \
             --mount "type=bind,source=$GITHUB_WORKSPACE/iac,target=/workspace/iac,readonly" \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/tests,target=/workspace/tests,readonly" \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/inventory,target=/workspace/inventory,readonly" \
             --workdir /workspace ubuntu:26.04 bash -euc '
               printf "#!/bin/sh\nexit 101\n" > /usr/sbin/policy-rc.d
               chmod 755 /usr/sbin/policy-rc.d
@@ -49,6 +51,8 @@ jobs:
               nginx -v
               runuser -u nobody -- python3 -B scripts/test_nginx_default_reject.py
               bash scripts/test_web_bootstrap_container.sh
+              command -v restic
+              runuser -u nobody -- python3 -B -m unittest discover -s tests -p test_rehearse_independent_recovery.py -v
             '
       - name: Check whitespace errors in latest change
         run: git diff --check HEAD^ HEAD
