@@ -23,9 +23,9 @@ an automatic installer or proof of a clean-host restore.
   metrics, send snapshot IDs or require a resident agent.
 - HetrixTools monitor: VPS Recovery Health, heartbeat timeout 1800 seconds
   plus 900 seconds grace, private report, existing email contact list.
-  Provider accepted the first heartbeat and reported UP. A subsequent
-  scheduled heartbeat and actual notification delivery remain acceptance
-  gates. Do not induce a production backup failure to test notification.
+  Provider accepted the first heartbeat and a subsequent automatic scheduled
+  heartbeat; the monitor reported UP. Actual notification delivery remains
+  an owner acceptance gate. Do not induce a production backup failure to test notification.
 
 ## Non-secret source and installation mapping
 

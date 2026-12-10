@@ -176,11 +176,19 @@ across incompatible schema migrations.
 ## Recovery health monitoring — 2026-12-10
 
 The existing daily/weekly jobs are now monitored by a separate local freshness
-assessment and external private heartbeat. First provider acceptance was
-observed; scheduled repetition and delivered notifications still need
-verification. An exact archive retrieved from the post-SSH-hardening remote
-snapshot matched the local SHA-256. S3 versioning was confirmed enabled;
-Object Lock/lifecycle were not configured in the inspected bucket. No remote
-snapshot deletion, retention, access key or bucket policy was changed.
+assessment and external private heartbeat. First provider acceptance and a
+subsequent automatic scheduled heartbeat were observed; delivered notifications
+still need owner verification. After temporary privilege revocation, the final
+15:18 UTC offsite backup and full Restic check succeeded. The exact remote
+archive matched the local SHA-256 and contained all six reviewed monitoring
+files plus the active SSH configuration, with expected modes and owners.
+Temporary privileges and the heartbeat credential were absent. S3 versioning
+was confirmed enabled; Object Lock/lifecycle were not configured in the
+inspected bucket. The ACL had no public group grant and the observed policy
+had no wildcard-principal Allow statement; effective IAM deletion permissions
+remain unverified. A read-only retention dry run against 51 tagged recovery
+snapshots proposed keeping 20 and removing 31 (14 daily/8 weekly/6 monthly).
+No actual snapshot deletion, retention, access key or bucket policy was
+changed. The operator retains exact snapshot identifiers privately.
 See [recovery health runbook](runbooks/recovery-health.md) for the non-secret
 reference implementation, restore dependency and remaining gates.
