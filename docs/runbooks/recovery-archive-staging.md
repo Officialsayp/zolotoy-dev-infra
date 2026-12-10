@@ -226,3 +226,16 @@ and historical payloads, and hostile inputs. Real Recovery Set inventory
 and optional staging still require a separately approved isolated restore
 with independent credentials. Never use this helper as permission to install
 the website or claim full disaster recovery.
+
+### Observed real-archive acceptance on 2026-12-10
+
+The existing protected Recovery Set passed metadata-only inspection (1,055
+entries, 788 regular files, 157 directories, 110 symlinks) and the website-only
+inventory on the original VPS. No stage directory or symlink was created.
+The later 20:02 UTC post-gzip snapshot independently passed the same
+metadata and active-release selection checks; all 21 Saypix and 120 frontend
+payload files matched their retained release files byte-for-byte. Four exact
+remote Recovery Set files were retrieved with matching SHA-256. This closes
+real archive inventory, not private staging, independent restore, strict
+whole-tree extraction or replacement-host acceptance. The archive's external
+links are still not certified for extraction. Keep the existing strict guard.

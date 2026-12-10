@@ -204,3 +204,22 @@ recovery and maintenance identities are proposed, not installed. No live
 policy, credentials, lifecycle, Object Lock or snapshot deletion changed.
 See [account and backup access review](runbooks/account-and-backup-access.md)
 for the disposable-repository acceptance plan and independent current restore gate.
+
+## D2 — post-gzip Recovery Set acceptance (2026-12-10 20:02 UTC)
+
+After the accepted F4 live routing change and ordinary frontend #47 deployment,
+the temporary maintenance sudo rule and expiry timer were removed and the audit
+password locked. The existing offsite backup and full Restic check returned
+success at 20:03:13 and 20:03:31 UTC. All four exact remote Recovery Set files
+(recovery.tar.gz, manifest.json, packages.tsv, systemd-unit-states.txt) were
+retrieved and matched the local SHA-256. Ten reviewed live Nginx/SSH/monitoring
+files matched bytes, owner and mode. The protected archive had 1,055 entries,
+including 110 symlinks. The website-only inspector identified and compared all
+141 active website regular files (21 Saypix and 120 frontend) against the
+retained release directories, byte-for-byte. The operator retains the exact
+snapshot identifier privately. No credential, provider IAM, retention or
+remote deletion changed. Recovery Health remained healthy. This is actual
+archive verification on the original VPS, not independent off-host recovery or
+full replacement-host installation. Later ordinary releases are covered by
+the existing scheduled backup mechanism; this evidence applies to the specific
+observed snapshot only.
