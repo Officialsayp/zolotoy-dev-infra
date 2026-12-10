@@ -32,3 +32,29 @@ performance 97/97/96, accessibility 96 in all samples, other categories 100.
 Median LCP was 0.900 s and 2.174 s respectively. This is pre-gzip evidence;
 variation is retained and a failing accessibility audit is a diagnostic,
 not authorization to redesign the interface.
+
+## F4 production gzip — 2026-12-10 19:54 UTC
+
+The exact frontend [PR #47](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/47)
+candidate passed all four required checks, 66 paired loopback response checks,
+and 57 live HTTP/TLS checks after applying both routing files under existing
+deployment locks with exact old/new SHA-256, private rollback copies, nginx -t,
+graceful reload, readiness and a ten-minute rollback timer. Independent
+unprivileged checks passed; all nine external monitors were UP. The rollback
+timer was stopped and PR #47 was squash-merged. Only the two authorized Nginx
+routing files changed. The new drift manifest was checked without sudo; all
+11 files match content/owner/mode. No HTML, unversioned assets, MSW, cache TTL
+or security policy change.
+
+Eight initial fingerprinted JS/CSS resources total 326231 identity bytes
+versus 118675 wire bytes with gzip (207556 bytes / 63.62% less).
+This is an observed payload reduction, not a measured improvement to real-user
+Core Web Vitals. The current public measurement baseline has three samples
+per site; do not compare one score as an exact before/after claim.
+
+The diagnostic run on unchanged pre-gzip documents also reported a numeric
+label-content-name-mismatch audit for two Saypix language links despite
+aggregate accessibility 100, and color-contrast for seven frontend public
+page elements in all three runs (aggregate accessibility 96). These are
+separate accessibility defects for scoped source-side review, not changes
+to Nginx or grounds for an interface redesign.
