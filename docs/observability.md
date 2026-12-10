@@ -38,28 +38,29 @@ The current Selectel host is a small static-site VPS, not the future
 backend stack. Do not deploy Prometheus/Grafana or a second VPS just
 to monitor it.
 
-### Inventory and proposed provider
+### Inventory and active provider
 
 Gateway account inspection found zero uptime monitors, zero heartbeat
 monitors and zero included/purchased slots. Selectel account alerts and
 any other existing monitoring subscriptions still require owner
 verification. Do not duplicate an existing equivalent monitor.
 
-Proposed external provider: [HetrixTools free uptime monitoring](https://hetrixtools.com/pricing/uptime-monitor/),
+Activated external provider: [HetrixTools free uptime monitoring](https://hetrixtools.com/pricing/uptime-monitor/),
 with up to 15 monitors, one-minute checks and up to four locations,
-including HTTPS validity/expiry and keyword checks. Verify the actual
-account allowance and settings before activation. Free accounts require
+including HTTPS validity/expiry and keyword checks. The free account has eight active HTTPS monitors plus one private
+recovery-health heartbeat (nine of fifteen available slots). Free accounts require
 a dashboard login at least every 90 days; owner must maintain access.
 No paid plan, SMS credits, external server agent or DNS modification is
 authorized by this proposal.
 
-### Intended monitor definitions
+### Active HTTPS monitor definitions
 
 The following eight public URLs and exact case-sensitive body substrings
 were checked from the existing VPS on 2026-12-10. Each returned 200 after
 the stated redirects, verified TLS and contained its marker. This is
-endpoint compatibility evidence, **not an active external monitor or
-independent availability measurement**.
+endpoint compatibility evidence. The eight equivalent HetrixTools monitors
+were subsequently created and independently observed up on 2026-12-10.
+This is not a long-term availability guarantee.
 
 | Name | HTTPS URL | Required body substring | Maximum redirects |
 | --- | --- | --- | --- |
@@ -80,13 +81,13 @@ deployment smoke checks: following a redirect with keyword matching does
 not prove each redirect status or Location. Do not monitor retired
 origin.zolotoy.dev as an expected-up host.
 
-Initial policy: one-minute frequency; four locations, preferably Frankfurt,
-Amsterdam, London and New York where offered; three failed locations and
-two failed tries if selectable under the free plan; 10-second timeout,
+Configured policy: one-minute frequency; Frankfurt, Amsterdam, London and
+New York; three failed locations and two failed tries; 10-second timeout,
 HTTP 200 after allowed redirects. Provider retries are not necessarily
 consecutive minute samples. Alert on outage and recovery, enable certificate
-hostname/authenticity verification, and enable expiry alerts starting 21
-days before expiry, escalating operationally at 7 days. Avoid duplicate
+hostname/authenticity verification, and certificate expiry alerts at 30 days (four distinct hostnames), with
+operational escalation at 7 days. Domain expiry alerts at 30 days and
+nameserver-change alerts are configured on the two apex monitors. Avoid duplicate
 expiry reminders for multiple paths on the same hostname; four unique
 active certificate hostnames must remain covered. Public certificate
 expiry as observed on 2026-12-10: all four on 2027-01-28 UTC. HTTPS
@@ -97,8 +98,9 @@ custom domain, agent installation or paid escalation is required.
 
 ### Notification acceptance and maintenance
 
-Create one owner contact list with the owner's chosen email and optionally
-the official Telegram integration. Test each configured channel via
+All nine active monitors use the Default Contact list with the owner's email.
+A separate Telegram contact list exists; the owner must consolidate and verify
+both channels in the assigned list if both are desired. Test each configured channel via
 [Send test notification](https://docs.hetrixtools.com/create-a-contact-list/);
 record actual owner receipt, not just successful dispatch. Then create a
 temporary test monitor targeting an existing known-good public page with
@@ -110,11 +112,14 @@ Allowlist nothing until an actual monitoring reachability problem is
 confirmed. Use provider maintenance windows only for planned disruptive
 work; do not suppress genuine alerts.
 
-Reserve at least two monitor slots for D2 daily offsite and weekly
-integrity heartbeat; do not configure a heartbeat URL in Git. Choose
-timeout only after reviewing actual schedule/jitter. A success heartbeat
-must come after confirmed offsite snapshot/check, not timer start. No
-heartbeat or alert delivery is claimed yet.
+D2 uses one private recovery-health heartbeat, covering both daily offsite
+backup and weekly integrity check. A local timer evaluates the latest result,
+last successful result, freshness and active timers every 15 minutes. A heartbeat
+is sent only after successful validation of both checks. The provider timeout
+is 30 minutes plus 15 minutes grace. Initial receipt and a subsequent automatic
+scheduled receipt were independently confirmed on 2026-12-10. Do not configure
+a heartbeat URL in Git. Actual delivery of outage/recovery alerts is not yet
+verified by the owner.
 
 ### Resource and acceptance scope
 
@@ -128,9 +133,10 @@ accounting for jitter. Review existing Selectel metric/alert capabilities
 before adding an agent. The public probes do not measure host resource
 saturation, all regional/IPv6 paths or actual certificate renewal.
 
-D1 remains **pending owner activation and acceptance**: confirm existing
-Selectel alerts and no duplicate provider; create/verify external free
-account, eight actual monitors and received test/outage/recovery alerts;
-record configured thresholds and independent probe results; verify
-maintenance suppression and retention of free account activity. No
-monitoring account or production VPS setting was changed by this plan.
+D1 monitor activation and provider-side checks are complete. All eight HTTPS
+monitors and the D2 heartbeat were up at the last observation on 2026-12-10.
+One brief Saypix discovery monitor incident recovered; do not treat an observed
+up state as perfect historical uptime. Remaining owner acceptance: verify
+actual email/Telegram receipt of test, outage and recovery alerts; check existing
+Selectel account alerts and free-account activity requirements. Do not add a
+second monitoring stack or manufacture a production outage.
