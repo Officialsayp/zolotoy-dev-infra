@@ -10,8 +10,11 @@
 
   vars:
     web_baseline_packages:
+      - apparmor
+      - apparmor-utils
       - ca-certificates
       - certbot
+      - chrony
       - coreutils
       - curl
       - git
@@ -26,6 +29,7 @@
       - python3
       - python3-apt
       - restic
+      - rsyslog
       - tar
       - ufw
       - util-linux
@@ -79,6 +83,15 @@
         cache_valid_time: 3600
         install_recommends: false
         fail_on_autoremove: true
+        policy_rc_d: 101
+
+    - name: Create separate site deployment groups
+      ansible.builtin.group:
+        name: "{{ item }}"
+        state: present
+      loop:
+        - deploy
+        - zolotoyprod
 
     - name: Create locked, unprivileged site deployment identities
       ansible.builtin.user:
@@ -87,7 +100,10 @@
         create_home: true
         shell: /bin/bash
         password_lock: true
+        group: "{{ item }}"
+        groups: ''
       loop:
+        - deploy
         - zolotoyprod
 
     - name: Create safe parent directories for reviewed site restoration
@@ -98,6 +114,8 @@
         group: "{{ item.owner }}"
         mode: "{{ item.mode }}"
       loop:
+        - { path: /var/www/maxzolotoy, owner: deploy, mode: '0755' }
+        - { path: /var/www/maxzolotoy/releases, owner: deploy, mode: '0755' }
         - { path: /var/www/zolotoy-dev-production, owner: zolotoyprod, mode: '0755' }
         - { path: /var/www/zolotoy-dev-production/releases, owner: zolotoyprod, mode: '0755' }
         - { path: /var/backups/site-recovery, owner: root, mode: '0700' }
@@ -108,4 +126,5 @@
           Package/user/directory baseline only. Restore reviewed configuration
           and site data in a separate approved stage; provision HTTPS and
           deploy identities, validate nginx -t, and smoke test before DNS cutover.
-          Nginx may start with the distribution default on package installation.
+          Package service starts are suppressed during apt; still isolate the new
+          host and independently review all services/listeners before exposure.

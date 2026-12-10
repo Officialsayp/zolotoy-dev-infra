@@ -31,7 +31,7 @@ jobs:
           python3 -m py_compile scripts/restore_nginx.py
           python3 -m py_compile scripts/review_certbot_systemd.py
           python3 -m py_compile scripts/review_backup_wrappers.py
-      - name: Verify isolated Nginx default-reject contract (Ubuntu 26.04)
+      - name: Verify isolated Nginx and clean bootstrap (Ubuntu 26.04)
         run: |
           set -euo pipefail
           docker pull ubuntu:26.04
@@ -39,14 +39,16 @@ jobs:
           docker run --rm --init \
             --mount "type=bind,source=$GITHUB_WORKSPACE/config,target=/workspace/config,readonly" \
             --mount "type=bind,source=$GITHUB_WORKSPACE/scripts,target=/workspace/scripts,readonly" \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/iac,target=/workspace/iac,readonly" \
             --workdir /workspace ubuntu:26.04 bash -euc '
               printf "#!/bin/sh\nexit 101\n" > /usr/sbin/policy-rc.d
               chmod 755 /usr/sbin/policy-rc.d
               apt-get update
               DEBIAN_FRONTEND=noninteractive apt-get install --yes --no-install-recommends \
-                nginx python3 openssl curl util-linux
+                nginx python3 python3-venv python3-apt openssl curl util-linux
               nginx -v
               runuser -u nobody -- python3 -B scripts/test_nginx_default_reject.py
+              bash scripts/test_web_bootstrap_container.sh
             '
       - name: Check whitespace errors in latest change
         run: git diff --check HEAD^ HEAD
