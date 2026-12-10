@@ -25,6 +25,18 @@ Related source-of-truth documents:
 
 These documents include historical Caddy instructions and later Nginx profiles. **Which web server and certificate renewal mechanism are actually active must be read from the existing VPS**; repository files alone do not prove installed state.
 
+## Current recovery entry point (2026-12-10 UTC)
+
+Use the [operational acceptance index](operational-acceptance.md) and
+[independent recovery rehearsal](independent-recovery-rehearsal.md) for
+current stage order and evidence. The dual-site bootstrap and guarded
+selective staging have passed disposable Ubuntu CI. A same-host isolated
+Nginx serving test recovered the public files and reviewed configuration
+from a synthetic archive, not from an independent real backup. The full
+replacement-host and independent current-snapshot gates remain open.
+The following dated October observations are historical; do not restore
+obsolete staging, Caddy or lego settings from them.
+
 ## Operator-observed VPS baseline (2026-10-31)
 
 The owner supplied read-only terminal output from the current Selectel VPS on 2026-10-31. This is

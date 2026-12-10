@@ -23,20 +23,23 @@ This repository will own:
 Individual service repositories continue to own their own `Dockerfile`, migrations, service-local
 `compose.yaml`, health endpoint implementation and application configuration schema.
 
-## Current state
+## Current state (observed 2026-12-10 UTC)
 
-**Current decision (2026-12-09):** retire the public `origin.zolotoy.dev` staging deployment, retaining local CI fixtures. Host/DNS/credential cleanup is separately verified; do not recreate staging from historical backups. See [retirement runbook](docs/runbooks/retire-selectel-staging.md).
+The two public static sites are served by Nginx on a single Selectel VPS.
+Cloudflare is authoritative DNS; the public staging origin.zolotoy.dev is
+retired and must not be recreated. The maxzolotoy.com technical origin is
+still required for production smoke. Both site release pipelines publish
+verified immutable artifacts and perform transactional smoke/rollback.
+Four production TLS lineages use Certbot; actual unattended renewal remains
+a future observation. Daily encrypted Restic backups and weekly checks
+are externally monitored. See the [operational acceptance index](docs/runbooks/operational-acceptance.md)
+for dated evidence, scope, remaining recovery/security gates and source links.
 
-As of 2026-10-31, repository inspection plus owner-provided read-only Selectel VPS diagnostics establish:
-
-- `zolotoy-dev-frontend` has implemented Selectel production/staging workflows; the observed VPS actively serves Nginx and locally verified HTTPS staging, while public DNS was not independently verified at that historical observation;
-- `zolotoy-dev-backend` contains an in-development Order service, while Auth, Notification and Shortener remain planned;
-- there is still no verified backend production Compose, registry image or deploy workflow in this repository;
-- a **gated Ansible phase-one web VPS baseline** installs known Nginx/Certbot/Restic packages and deployment users only on an approved, empty Ubuntu 26.04 host. It is not a complete site recovery or provider provisioning.
-- see [portable VPS migration and recovery](docs/runbooks/portable-vps-migration.md) before moving either site.
-
-The first active Compose/edge/deployment files should be added when there is at least one published,
-smoke-testable backend service image.
+The Go Order service remains in development. There is no verified backend
+production Compose, image or deployment on this VPS. Auth, Notification and
+Shortener are planned services; the frontend demos use MSW. The guarded
+dual-site Ansible baseline passed disposable Ubuntu 26.04 CI, not a complete
+replacement-host recovery. See the [independent recovery rehearsal](docs/runbooks/independent-recovery-rehearsal.md).
 
 ## Planned edge topology
 
@@ -81,6 +84,13 @@ candidate when backend deployment starts. The final registry choice should be re
 first production workflow is added.
 
 ## Documentation
+
+- [Operational acceptance index and remaining gates](docs/runbooks/operational-acceptance.md)
+- [Independent recovery rehearsal and replacement-host gates](docs/runbooks/independent-recovery-rehearsal.md)
+- [Recovery health monitoring](docs/runbooks/recovery-health.md)
+- [Account security and backup deletion-resistance review](docs/runbooks/account-and-backup-access.md)
+- [CSP/HSTS and drift baseline](docs/runbooks/e2-security-drift.md)
+- [Public performance and accessibility audit](docs/runbooks/public-web-performance.md)
 
 - [Architecture](docs/architecture.md)
 - [Environment model](docs/environments.md)

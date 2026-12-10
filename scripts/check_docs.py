@@ -33,6 +33,7 @@ REQUIRED = [
     'scripts/test_web_bootstrap_container.sh',
     'scripts/rehearse_independent_recovery.py', 'tests/test_rehearse_independent_recovery.py',
     'docs/runbooks/independent-recovery-rehearsal.md',
+    'docs/runbooks/operational-acceptance.md',
 ]
 LINK_RE = re.compile(r'(?<!!)\[[^\]]+\]\(([^)]+)\)')
 SECRET_NAMES = {'.env', 'id_rsa', 'id_ed25519', 'terraform.tfvars'}

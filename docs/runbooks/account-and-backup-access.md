@@ -136,3 +136,12 @@ replacement-host rehearsal remains unverified and requires a separately
 approved disposable host, package/bootstrap plan, reviewed archive
 staging, deployment credential rebind, private TLS recovery, smoke and
 rollback. Do not alter live DNS or route production traffic to a test host.
+
+## Current recovery preparation
+
+The 20:02 UTC post-gzip four-file remote retrieval and 141-file comparison
+superseded the earlier 18:36 observation; see [backup evidence](../backups.md).
+The new [independent rehearsal](independent-recovery-rehearsal.md) consolidates
+exact snapshot retrieval and selective staging; its local Restic round trip,
+Ubuntu CI and same-host isolated serving fixture passed. The current off-host
+Mac test, IAM negative tests and full replacement-host recovery remain open.

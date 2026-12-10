@@ -114,7 +114,9 @@ connections succeeded, rollback timers were cancelled, effective policy
 for all five accounts matched, and a fresh Recovery Set and Restic check
 passed. No accepted root SSH login was observed in the subsequent sampled
 window. Existing deploy shell/SCP/SFTP behavior was preserved by configuration;
-actual next ordinary production deployments remain the CI acceptance gate.
+later ordinary production deployments for both sites passed, confirming CI
+compatibility with the restricted SSH identities. Owner key identification,
+provider firewall and independent account recovery remain separate checks.
 
 The already installed stock Chrony and Rsyslog AppArmor profiles now apply
 to the running processes following individually controlled service restarts.

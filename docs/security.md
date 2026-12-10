@@ -201,9 +201,10 @@ Installed SHA-256:
 - `/etc/nginx/zolotoy-routes.js`:
   `7f5bb8a5ff368bb36791bf382c46323151e5cc81263f148721ed52c0864bd80f`
 
-The owner still needs to merge frontend #44 and confirm its normal
-post-merge production deployment, which also exercises the earlier
-zolotoyprod SSH restrictions. C1 residual owner gates remain in the
+Frontend #44 was subsequently merged and ordinary production deployment
+verified. Later #46 and #47 superseded the historical C3-only routing
+hashes with accepted CSP/HSTS and gzip changes; see the current drift
+manifest and operational acceptance index. C1 residual owner gates remain in the
 [C1 evidence](runbooks/vps-security-hardening.md). The maintenance sudo
 rule/timer were removed and a fresh unprivileged connection confirmed sudo
 denied. The updated profile and C2 wrapper are protected by the new
