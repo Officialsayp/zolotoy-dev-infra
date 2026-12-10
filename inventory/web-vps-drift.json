@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "observed_utc": "2026-12-10",
+  "files": [
+    {
+      "path": "/etc/nginx/nginx.conf",
+      "sha256": "fa6375127beaaa1f1cf11d53155b1f87028c855f8f01e9fe0a039b5136415608",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "path": "/etc/nginx/zolotoy-routes.conf",
+      "sha256": "f2af53a5ac0eb30afad4c3435262bb8207688a204ae1fed13d08868fb9f88a59",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "path": "/etc/nginx/zolotoy-routes.js",
+      "sha256": "7f5bb8a5ff368bb36791bf382c46323151e5cc81263f148721ed52c0864bd80f",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "path": "/etc/nginx/default-reject.conf",
+      "sha256": "a9461cce031ea8123ff58433ca5036dd50db8c04d3fe51319491b114efc40b52",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "path": "/etc/ssh/sshd_config.d/00-maxzolotoy-hardening.conf",
+      "sha256": "a86ab55a860540a43b6062178e6f144f8e5328324d10a5b1b9e99eb9558c62db",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "path": "/usr/local/sbin/maxzolotoy-recovery-health",
+      "sha256": "272053590bfc94606f1382d44aaf4a2db3458c34c48591f8b4190d0e46595d74",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "path": "/usr/local/sbin/maxzolotoy-recovery-heartbeat-check",
+      "sha256": "100418cb1faad1349345ad04234f3e9df648b8226bf3ea31558df87391b1367a",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0755"
+    },
+    {
+      "path": "/etc/systemd/system/maxzolotoy-recovery-health.service",
+      "sha256": "2f4aa39a1f90cd43d6a1bcc57760e3b731e5c7732fa513fb3fd88ac1598d9371",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "path": "/etc/systemd/system/maxzolotoy-recovery-health.timer",
+      "sha256": "d76d82a711e0be03145865fc1467e84963bed2caf13bc9ac1708a7b225ccf087",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "path": "/etc/systemd/system/maxzolotoy-recovery-health.service.d/10-hetrixtools-heartbeat.conf",
+      "sha256": "b9629b40e5fa42bbc51e4ca9146ef51520fbf30849054c132d24b0de7dea47b3",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    },
+    {
+      "path": "/etc/systemd/system/maxzolotoy-recovery-heartbeat.service",
+      "sha256": "2fb79160343e94bcb50a5f089416e057398d5ecc85556e88e67fb5562577917a",
+      "uid": 0,
+      "gid": 0,
+      "mode": "0644"
+    }
+  ]
+}
