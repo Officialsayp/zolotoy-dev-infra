@@ -11,14 +11,14 @@
     },
     {
       "path": "/etc/nginx/zolotoy-routes.conf",
-      "sha256": "f2af53a5ac0eb30afad4c3435262bb8207688a204ae1fed13d08868fb9f88a59",
+      "sha256": "1e9a7e0869cc164811487272ae46760a17023bc95f73828cfbb9245904ea60df",
       "uid": 0,
       "gid": 0,
       "mode": "0644"
     },
     {
       "path": "/etc/nginx/zolotoy-routes.js",
-      "sha256": "7f5bb8a5ff368bb36791bf382c46323151e5cc81263f148721ed52c0864bd80f",
+      "sha256": "e0fcdb6188d0606d41ed4baa1949601ab7fb0329f2532c51c45d7175c763c75e",
       "uid": 0,
       "gid": 0,
       "mode": "0644"
