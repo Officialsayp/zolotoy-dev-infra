@@ -3,11 +3,15 @@
 from __future__ import annotations
 
 import argparse
+import gzip
 import hashlib
+from html.parser import HTMLParser
+import io
 import json
 import math
 import os
 from pathlib import Path
+import re
 import statistics
 import subprocess
 import urllib.request
@@ -40,6 +44,92 @@ def public_identity(url):
             "csp_sha256": hashlib.sha256(csp[0].encode()).hexdigest(),
             "hsts": hsts[0],
         }
+
+
+ASSET_LIMIT = 2 * 1024 * 1024
+ASSET_PATTERN = re.compile(r"/assets/[A-Za-z0-9._-]+-[A-Za-z0-9_-]{8,}[.](?:js|css)")
+
+
+class InitialAssets(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.paths = set()
+
+    def handle_starttag(self, tag, attrs):
+        values = dict(attrs)
+        candidate = None
+        if tag == "script":
+            candidate = values.get("src")
+        elif tag == "link" and values.get("rel") in ("stylesheet", "modulepreload"):
+            candidate = values.get("href")
+        if candidate and ASSET_PATTERN.fullmatch(candidate):
+            self.paths.add(candidate)
+
+
+def bounded_read(handle, limit=ASSET_LIMIT):
+    data = handle.read(limit + 1)
+    if len(data) > limit:
+        raise ValueError("Public payload exceeds audit limit")
+    return data
+
+
+def decode_gzip(data):
+    with gzip.GzipFile(fileobj=io.BytesIO(data)) as handle:
+        return bounded_read(handle)
+
+
+def public_fetch(url, encoding):
+    request = urllib.request.Request(url, headers={
+        "User-Agent": "public-performance-audit", "Accept-Encoding": encoding,
+    })
+    with urllib.request.urlopen(request, timeout=10) as response:
+        if response.status != 200 or response.geturl() != url:
+            raise RuntimeError("Unexpected public asset response")
+        return bounded_read(response), response.headers
+
+
+def frontend_asset_probe():
+    origin = "https://zolotoy.dev"
+    parser = InitialAssets()
+    for path in ("/", "/demo/"):
+        body, headers = public_fetch(origin + path, "identity")
+        if headers.get("Content-Encoding") is not None:
+            raise RuntimeError("Unexpected encoded identity HTML")
+        parser.feed(body.decode("utf-8"))
+    if not 1 <= len(parser.paths) <= 20:
+        raise RuntimeError("Unexpected number of initial assets")
+    rows = []
+    for path in sorted(parser.paths):
+        identity, plain = public_fetch(origin + path, "identity")
+        wire, negotiated = public_fetch(origin + path, "gzip")
+        encoding = negotiated.get("Content-Encoding")
+        if plain.get("Content-Encoding") is not None:
+            raise RuntimeError("Identity response unexpectedly encoded")
+        if len(identity) >= 1024:
+            if negotiated.get_all("Content-Encoding") != ["gzip"]:
+                raise RuntimeError("Expected negotiated gzip missing")
+            decoded = decode_gzip(wire)
+        else:
+            if encoding is not None:
+                raise RuntimeError("Small asset unexpectedly encoded")
+            decoded = wire
+        if decoded != identity:
+            raise RuntimeError("Negotiated representation changed asset content")
+        for key in ("Content-Type", "Cache-Control", "Content-Security-Policy",
+                    "Strict-Transport-Security", "X-Content-Type-Options"):
+            if not plain.get(key) or plain.get_all(key) != negotiated.get_all(key):
+                raise RuntimeError("Asset contract changed between representations")
+        if negotiated.get_all("Vary") != ["Accept-Encoding"]:
+            raise RuntimeError("Unexpected Vary header")
+        rows.append({"path": path, "sha256": hashlib.sha256(identity).hexdigest(),
+                     "identity_bytes": len(identity), "wire_bytes": len(wire),
+                     "encoding": encoding})
+    raw = sum(row["identity_bytes"] for row in rows)
+    wire = sum(row["wire_bytes"] for row in rows)
+    if not raw:
+        raise RuntimeError("Empty asset set")
+    return {"assets": rows, "identity_bytes": raw, "wire_bytes": wire,
+            "reduction_pct": round(100 * (1 - wire / raw), 2)}
 
 
 def finite_number(value):
@@ -122,6 +212,7 @@ def main():
     args = parser.parse_args()
     args.output_dir.mkdir(mode=0o700, parents=True, exist_ok=False)
     before = {url: public_identity(url) for url in TARGETS}
+    asset_before = frontend_asset_probe()
     samples = {url: [] for url in TARGETS}
     for repetition in range(3):
         for index, url in enumerate(TARGETS):
@@ -139,12 +230,13 @@ def main():
             print(json.dumps({"url": url, "sample": repetition + 1,
                               "scores": result["scores"], "metrics": result["metrics"]}), flush=True)
     after = {url: public_identity(url) for url in TARGETS}
-    if before != after:
-        raise RuntimeError("Public document or security policy changed during the measurement")
+    if before != after or asset_before != frontend_asset_probe():
+        raise RuntimeError("Public document, asset representation or security policy changed during the measurement")
     summary = {
         "schema": 1,
         "lighthouse_version": VERSION,
         "environment": "GitHub-hosted Chrome, simulated mobile; not PSI or CrUX",
+        "frontend_asset_transfer": asset_before,
         "sites": {
             url: {"identity": before[url], "samples": samples[url], **aggregate(samples[url])}
             for url in TARGETS

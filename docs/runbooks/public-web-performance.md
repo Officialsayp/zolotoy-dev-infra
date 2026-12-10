@@ -58,3 +58,12 @@ aggregate accessibility 100, and color-contrast for seven frontend public
 page elements in all three runs (aggregate accessibility 96). These are
 separate accessibility defects for scoped source-side review, not changes
 to Nginx or grounds for an interface redesign.
+
+## External transfer evidence
+
+The public audit also measures fingerprinted JS/CSS initially referenced by
+the fixed frontend homepage and demo HTML. It requests identity and gzip,
+compares decompressed bytes, checks Vary and unchanged cache/security headers,
+and records actual wire sizes and SHA-256 from the external runner. It rejects
+changes to that set or representation during the six-run audit. Compressed
+byte counts alone do not prove a field Core Web Vitals improvement.

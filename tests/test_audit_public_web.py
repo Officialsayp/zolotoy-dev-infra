@@ -1,4 +1,6 @@
 import copy
+import gzip
+import io
 from pathlib import Path
 import sys
 import unittest
@@ -54,6 +56,23 @@ class PerformanceReportTests(unittest.TestCase):
         self.assertEqual(result, [{"id": "color-contrast", "score": 0,
                                   "item_count": 1, "selectors": [".example"]}])
         self.assertNotIn("not emitted", str(result))
+
+    def test_initial_asset_selection_is_bounded_to_local_hashed_js_css(self):
+        parser = audit.InitialAssets()
+        parser.feed('<script src="/assets/app-AbCd1234.js"></script>'
+                    '<link rel="stylesheet" href="/assets/style-EfGh5678.css">'
+                    '<link rel="modulepreload" href="/assets/app-AbCd1234.js">'
+                    '<script src="https://other.invalid/assets/app-AbCd1234.js"></script>'
+                    '<script src="/assets/unhashed.js"></script>'
+                    '<script src="/demo/mockServiceWorker.js"></script>')
+        self.assertEqual(parser.paths, {"/assets/app-AbCd1234.js", "/assets/style-EfGh5678.css"})
+
+    def test_gzip_content_and_bounded_reads(self):
+        self.assertEqual(audit.decode_gzip(gzip.compress(b"public fixture")), b"public fixture")
+        with self.assertRaises(ValueError):
+            audit.bounded_read(io.BytesIO(b"1234"), 3)
+        with self.assertRaises(ValueError):
+            audit.decode_gzip(gzip.compress(b"x" * (audit.ASSET_LIMIT + 1)))
 
     def test_aggregate_median_and_range(self):
         sample = audit.summarize_report(self.report, self.url)
