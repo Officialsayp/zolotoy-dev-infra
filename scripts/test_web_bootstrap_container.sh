@@ -5,10 +5,16 @@ test -f /.dockerenv
 test "$(id -u)" = 0
 test -d /workspace/iac
 test ! -e /var/www/maxzolotoy/current
+test ! -L /var/www/maxzolotoy/current
 test ! -e /var/www/zolotoy-dev-production/current
+test ! -L /var/www/zolotoy-dev-production/current
 test ! -e /var/www/zolotoy-dev/releases/current
-! getent passwd deploy
-! getent passwd zolotoyprod
+test ! -L /var/www/zolotoy-dev/releases/current
+for name in deploy zolotoyprod; do
+  if getent passwd "$name" >/dev/null; then
+    echo "Unexpected existing account: $name"; exit 1
+  fi
+done
 test -f /usr/sbin/policy-rc.d
 rc=0
 /usr/sbin/policy-rc.d >/dev/null 2>&1 || rc=$?
@@ -29,8 +35,11 @@ if run > "$scratch/rejected" 2>&1; then
   echo 'Missing authorization was not rejected'; exit 1
 fi
 grep -Fq 'Refusing to bootstrap' "$scratch/rejected"
-! getent passwd deploy
-! getent passwd zolotoyprod
+for name in deploy zolotoyprod; do
+  if getent passwd "$name" >/dev/null; then
+    echo "Unexpected existing account: $name"; exit 1
+  fi
+done
 run -e web_bootstrap_approved=true
 for name in deploy zolotoyprod; do
   test "$(id -gn "$name")" = "$name"
@@ -43,9 +52,12 @@ for name in maxzolotoy zolotoy-dev-production; do
     test "$(stat -c '%U:%G %a' "$path")" = "$user:$user 755"
   done
   test ! -e "/var/www/$name/current"
+  test ! -L "/var/www/$name/current"
 done
 test "$(stat -c '%U:%G %a' /var/backups/site-recovery)" = 'root:root 700'
-! getent passwd zolotoydeploy
+if getent passwd zolotoydeploy >/dev/null; then
+  echo 'Retired staging account was created'; exit 1
+fi
 for package in apparmor apparmor-utils chrony rsyslog nginx certbot restic libnginx-mod-http-js libnginx-mod-http-headers-more-filter libnginx-mod-stream; do
   test "$(dpkg-query -W -f='${db:Status-Status}' "$package")" = installed
 done
