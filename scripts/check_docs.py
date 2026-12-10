@@ -27,6 +27,8 @@ REQUIRED = [
     'docs/adr/README.md',
     'docs/runbooks/recovery-health.md', 'scripts/recovery_health.py',
     'scripts/recovery_heartbeat_check.py', 'tests/test_recovery_health.py',
+    'docs/runbooks/e2-security-drift.md', 'inventory/web-vps-drift.json',
+    'scripts/check_web_vps_drift.py', 'tests/test_web_vps_drift.py',
 ]
 LINK_RE = re.compile(r'(?<!!)\[[^\]]+\]\(([^)]+)\)')
 SECRET_NAMES = {'.env', 'id_rsa', 'id_ed25519', 'terraform.tfvars'}

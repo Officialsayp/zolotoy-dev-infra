@@ -217,3 +217,10 @@ Infrastructure does not replace application controls:
 - services own authorization and input validation;
 - the HTTP reverse proxy is not the authority for business RBAC;
 - frontend route guards are not backend authorization.
+
+## E2 — CSP/HSTS acceptance (2026-12-10)
+
+The earlier C3-only header configuration is superseded by the deployed E2
+policy. Both sites passed ordinary production deployments after SSH Hardening.
+See [live E2 and drift runbook](runbooks/e2-security-drift.md) for the
+rollback-ready rollout, exact observed baseline and remaining gates.
