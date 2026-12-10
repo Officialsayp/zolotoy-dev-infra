@@ -182,3 +182,47 @@ malicious tar entries without touching S3, real secrets or the VPS.
 
 See [web VPS Ansible bootstrap](web-vps-bootstrap.md) and
 [portable VPS migration runbook](portable-vps-migration.md).
+
+## Separate active website payload path (F2, 2026-12-10)
+
+The [website-only recovery helper](../../scripts/recover_web_releases.py)
+provides a narrower alternative when the **complete** archive cannot pass
+strict symlink validation. It validates the full compressed archive hash and
+member structure using metadata-only inspection, then interprets exactly two
+current pointer strings as data. It requires the observed Saypix commit-ID
+release layout and the frontend commit/run/attempt/site layout, critical
+public files and matching frontend release-id.txt. No archived symlink is
+followed, rewritten or created. Any non-regular payload entry is refused.
+
+Inventory-only, from a private restored Recovery Set:
+```bash
+python3 -B scripts/recover_web_releases.py /secure/path/RECOVERY_SET
+```
+
+On an independently approved isolated host/private encrypted storage only,
+a separate opt-in copies the selected regular files into a **new** private
+directory below /tmp or /var/tmp:
+```bash
+python3 -B scripts/recover_web_releases.py /secure/path/RECOVERY_SET \
+  --stage-dir /var/tmp/reviewed-web-payload \
+  --acknowledge-sensitive-data
+```
+
+The two child directories saypix and zolotoy contain only active static
+release payloads. TLS, SSH, systemd, old releases and retired staging are
+not copied. Treat all output as sensitive nonetheless; file modes are 0600,
+directories 0700, original installation owners/modes and release pointers
+are not recreated. Source manifest, directory and archive must be owned
+by the executing operator with no group/other access. The opened archive
+inode/hash is checked again after reading. A failed stage removes only its
+own newly created directory.
+
+This does **not** make the complete archive safe for extraction; the
+existing strict verifier and general staging path are unchanged. Output
+explicitly says whole_archive_safe_to_stage=false and safe_to_install=false.
+No services, release pointer, DNS or original VPS is modified. Synthetic
+tests cover the actual observed release-layout shapes, isolation from TLS
+and historical payloads, and hostile inputs. Real Recovery Set inventory
+and optional staging still require a separately approved isolated restore
+with independent credentials. Never use this helper as permission to install
+the website or claim full disaster recovery.
