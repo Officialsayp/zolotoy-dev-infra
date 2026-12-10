@@ -212,3 +212,7 @@ still review external symlink resolution, packages, Nginx, Certbot private
 key handling, systemd dependencies, deployments and rollback on a disposable
 new server. No production DNS/service changes, Restic prune, credential
 rotation or PR merging is authorized by this runbook.
+
+## Current repeatable rehearsal (2026-12-11)
+
+Use the [independent recovery rehearsal](independent-recovery-rehearsal.md) for a new exact snapshot. It also checks selective web payload and approved configuration staging. The historical October 31 evidence above remains snapshot-specific; the new Mac rehearsal is not yet performed.
