@@ -82,3 +82,26 @@ replacement-host rehearsal; measure actual RTO. An isolated serving test is
 not proof of a real public cutover. S3 deletion resistance, independent
 account recovery, provider-wide failure and account takeover are separate
 gates. A recoverable single VPS is not high availability.
+
+## Retain a selected stage on an isolated replacement host
+
+After independently restoring the four exact files into a protected,
+operator-owned directory on trusted encrypted storage, a separate offline
+mode can retain the two payload trees and approved config subset. Create an
+empty private 0700 parent under /var/tmp first; use a new child name:
+
+    python3 -B scripts/rehearse_independent_recovery.py \
+      --from-recovery-set /secure/path/RECOVERY_SET \
+      --stage-dir /var/tmp/PRIVATE_PARENT/selected \
+      --acknowledge-sensitive-data
+
+This mode does not contact S3 or run services. It leaves web-payload,
+reviewed-config, nginx-plan.json and review.json (release IDs, counts,
+explicit safe_to_install=false) only in the newly created protected stage.
+The parent must be an existing canonical private operator-owned directory;
+Linux encrypted storage must be independently verified by the operator.
+Failed staging cleans only its newly created destination; an existing
+destination is never removed or overwritten. The four-file Nginx plan is
+input for separate reviewed installation, not authority to apply. Copying
+staged bytes to live site paths and creating current pointers remain an
+explicitly authorized replacement-host operation.

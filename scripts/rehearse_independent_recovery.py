@@ -142,9 +142,40 @@ def rehearse(directory, work, baseline):
     return {"schema": 1, "four_recovery_files": True, "archive_sha256_size_gzip": "pass",
             "archive_entries": counts["entries"], "archived_symlinks": counts["symlinks"],
             "website_payloads": {name: row["regular_files"] for name, row in report["sites"].items()},
+            "release_ids": {name: row["release_id"] for name, row in report["sites"].items()},
             "reviewed_config_files_matched": matched, "nginx_plan_validated": True,
             "symlinks_created": 0, "safe_to_install": False,
             "full_host_recovery_verified": False}
+
+
+def prepare_stage(directory, destination, baseline):
+    """Retain a reviewed private stage; never apply to a live path."""
+    target = recovery.validate_stage_target(destination)
+    parent = target.parent
+    info = parent.lstat()
+    if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid()
+            or stat.S_IMODE(info.st_mode) != 0o700
+            or parent.resolve() != parent):
+        raise recovery.RecoveryError("Use an existing private canonical staging parent")
+    if target == directory or directory in target.parents or target in directory.parents:
+        raise recovery.RecoveryError("Source and destination must be separate")
+    created = False
+    old_umask = os.umask(0o077)
+    try:
+        target.mkdir(mode=0o700)
+        created = True
+        report = rehearse(directory, target, baseline)
+        report["private_stage_retained"] = True
+        with (target / "review.json").open("x", encoding="utf-8") as out:
+            json.dump(report, out, indent=2)
+        (target / "review.json").chmod(0o600)
+        return report
+    except BaseException:
+        if created and target.is_dir() and not target.is_symlink():
+            shutil.rmtree(target)
+        raise
+    finally:
+        os.umask(old_umask)
 
 
 def mac_preflight():
@@ -166,16 +197,28 @@ def mac_preflight():
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--snapshot", required=True)
-    parser.add_argument("--recovery-set", required=True)
+    parser.add_argument("--snapshot")
+    parser.add_argument("--recovery-set")
+    parser.add_argument("--from-recovery-set", type=Path)
+    parser.add_argument("--stage-dir", type=Path)
     parser.add_argument("--acknowledge-sensitive-data", action="store_true", required=True)
     args = parser.parse_args()
     old_umask = os.umask(0o077)
     try:
-        validate_identity(args.snapshot, args.recovery_set)
-        restic = mac_preflight()
         baseline = json.loads(BASELINE.read_text())
         drift.validate(baseline)
+        if args.from_recovery_set is not None:
+            if args.snapshot or args.recovery_set or args.stage_dir is None:
+                raise recovery.RecoveryError("Choose only the offline staging mode")
+            # Do not claim encrypted storage from Linux filesystem metadata.
+            # The operator explicitly acknowledges the sensitive-data boundary.
+            print(json.dumps(prepare_stage(args.from_recovery_set.resolve(strict=True),
+                                           args.stage_dir, baseline), indent=2))
+            return 0
+        if args.stage_dir is not None or not args.snapshot or not args.recovery_set:
+            raise recovery.RecoveryError("Choose an exact Mac snapshot/set or offline staging")
+        validate_identity(args.snapshot, args.recovery_set)
+        restic = mac_preflight()
         with tempfile.TemporaryDirectory(prefix="independent-recovery-", dir="/var/tmp") as tmp:
             work = Path(tmp)
             env = {"PATH": "/usr/bin:/bin", "HOME": str(work), "AWS_DEFAULT_REGION": "ru-1"}

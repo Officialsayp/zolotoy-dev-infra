@@ -97,6 +97,31 @@ class IndependentRecoveryTests(unittest.TestCase):
         with self.assertRaises(recovery.RecoveryError):
             drill.rehearse(self.source, self.work, self.baseline)
 
+    def test_retained_private_stage(self):
+        self.build()
+        destination = self.work / "retained"
+        result = drill.prepare_stage(self.source, destination, self.baseline)
+        self.assertTrue(result["private_stage_retained"])
+        self.assertFalse(result["safe_to_install"])
+        self.assertEqual(json.loads((destination / "review.json").read_text()), result)
+        self.assertEqual(len(json.loads((destination / "nginx-plan.json").read_text())["files"]), 4)
+        self.assertTrue((destination / "web-payload/saypix/en/index.html").is_file())
+        self.assertFalse(any(p.is_symlink() for p in destination.rglob("*")))
+
+    def test_failed_stage_cleans_only_new_directory(self):
+        self.contents["etc/nginx/nginx.conf"] = (b"changed", 0o644)
+        self.build()
+        destination = self.work / "retained"
+        with self.assertRaises(recovery.RecoveryError):
+            drill.prepare_stage(self.source, destination, self.baseline)
+        self.assertFalse(destination.exists())
+        marker = self.work / "existing"
+        marker.mkdir()
+        (marker / "keep").write_text("keep")
+        with self.assertRaises(recovery.RecoveryError):
+            drill.prepare_stage(self.source, marker, self.baseline)
+        self.assertEqual((marker / "keep").read_text(), "keep")
+
     def test_invalid_identity_refused(self):
         for snapshot, name in (("latest", self.source.name), ("a" * 64, "../escape")):
             with self.assertRaises(recovery.RecoveryError):
