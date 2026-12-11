@@ -27,7 +27,13 @@ sessions, Gateway SSH, HetrixTools API, and public DNS/HTTPS probes. See the
   to its unit and helpers.
 - **F3 recovery boundary.** The retained October 30 migration rollback
   script enables and starts Caddy using the retained configuration and state.
-  Keep that rollback dependency protected. The root-owned backup, Restic
+  The local October 30 recovery script also lists `etc/caddy` and
+  `var/lib/caddy` as required inputs. The December 10
+  [backup change record](../backups.md#expanded-configuration-recovery-scope--2026-12-10-d21)
+  documents three additions to that list. Live source at
+  `/usr/local/sbin/site-recovery.py` is root-owned mode `0750` and could
+  not be checked for those current requirements. Keep both paths protected.
+  The root-owned backup, Restic
   check and retention wrappers still require privileged inspection before
   declaring the legacy files safe to remove. The wrappers were inspected
   for metadata only. No scripts or binaries were run, and the VPS
