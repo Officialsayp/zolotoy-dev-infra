@@ -137,3 +137,7 @@ This file takes its workflow/safety foundation from `Officialsayp/saypix/AGENTS.
 rollback, no secret leakage, live-state verification) and `Officialsayp/zolotoy-dev-frontend/AGENTS.md`
 (source hierarchy, bounded context reading, explicit TBD contracts, focused verification). Keep durable
 rules here and detailed procedures under `docs/`.
+
+## Documentation languages
+
+Maintain original English technical documentation and matching Russian `*.ru.md` companions. Preserve commands, paths, code, identifiers, dated evidence and safety gates. Translations are not independent operational authorities; review original runbooks and current evidence before applying changes. Update both languages together, and explicitly label untranslated documents in README.ru.md. Do not copy private handoff material or secrets into translations.

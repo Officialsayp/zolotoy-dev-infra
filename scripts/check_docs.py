@@ -34,6 +34,8 @@ REQUIRED = [
     'scripts/rehearse_independent_recovery.py', 'tests/test_rehearse_independent_recovery.py',
     'docs/runbooks/independent-recovery-rehearsal.md',
     'docs/runbooks/operational-acceptance.md',
+    'README.ru.md', 'docs/runbooks/operational-acceptance.ru.md',
+    'docs/runbooks/independent-recovery-rehearsal.ru.md',
 ]
 LINK_RE = re.compile(r'(?<!!)\[[^\]]+\]\(([^)]+)\)')
 SECRET_NAMES = {'.env', 'id_rsa', 'id_ed25519', 'terraform.tfvars'}

@@ -1,5 +1,7 @@
 # zolotoy-dev-infra
 
+**English** · [Русский](README.ru.md)
+
 Cross-service integration and deployment infrastructure for the `zolotoy.dev` backend portfolio.
 
 This repository remains **documentation-first for backend deployment**. The Go Order service now exists
@@ -145,3 +147,7 @@ tokens, backup credentials or TLS private keys. See [docs/security.md](docs/secu
 ## License
 
 No license is included yet because reuse terms have not been chosen explicitly.
+
+## Documentation languages / Языки документации
+
+Russian navigation: [README.ru.md](README.ru.md). The Russian index explicitly labels documents that remain English-only. / Русский индекс явно отмечает ещё не переведённые файлы. Maintain paired translations; this batch does not replace operational originals or assert complete translation coverage.
