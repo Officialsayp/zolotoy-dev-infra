@@ -1,43 +1,41 @@
-# Проверенный recovery archive — offline-проверка и private staging
+# Проверенный архив восстановления — офлайн-проверка и приватное промежуточное извлечение
 
 [English](recovery-archive-staging.md) · **Русский**
 
-> Перевод исходного документа; команды и блоки конфигурации сохранены без изменений.
+Статус (2026-10-31): **синтетические офлайн CI-тесты** и независимая успешная загрузка реального четырёхфайлового Recovery Set с Mac с проверкой SHA-256/GZIP. Внутренний архив остаётся небезопасным для промежуточного извлечения из-за неразрешённых симлинков. Владелец **отложил все этапы развёртывания на заменяющем VPS** до появления второго хоста; это не отмена этапа приёмки. На эту дату скрипт промежуточного извлечения не запускался против фактического защищённого tar-архива. Эта процедура НЕ переводит автоматически существующий сайт в действующее состояние.
 
-Статус (2026-10-31): **synthetic offline CI** и independent successful Mac download реального four-file Recovery Set с SHA-256/GZIP. Inner archive unsafe to stage из-за unresolved symlinks. Owner **отложил все replacement-VPS deployment steps** до второго host, не waived gate. Staging script не запускался на actual protected tarball. Не автоматически публикует сайт.
+## Зачем существует отдельный этап
 
-## Зачем отдельный этап
+Restic восстанавливает четырёхфайловый набор восстановления `site-recovery` из Selectel S3, а ранее проверенные локальные проверки GZIP/SHA-256 доказывают целостность передачи архива. Новый самостоятельный [инспектор восстановления](../../scripts/recovery_archive.py) добавляет **защитные проверки метаданных архива до любой попытки извлечения**. Он поддерживает проверку манифеста и необязательное **извлечение только в приватный промежуточный каталог**.
 
-Restic восстанавливает four-file site-recovery из Selectel S3; local GZIP/SHA-256 подтверждает transfer integrity. [Recovery inspector](../../scripts/recovery_archive.py) добавляет **defensive metadata checks до extraction**. Manifest verification и optional private staging-only extraction.
+Он намеренно не может:
 
-Намеренно не может:
+- получать за вас учётные данные S3 или восстанавливать снимок Restic;
+- записывать конфигурации Nginx, Certbot, SSH, systemd или сайтов в действующие пути;
+- включать таймер, запускать/перезагружать сервис или изменять DNS;
+- копировать production TLS/закрытые ключи или учётные данные GitHub SSH в репозиторий;
+- гарантировать пригодность восстановленной версии для новой ОС/набора пакетов.
 
-- fetch S3 creds/restore Restic snapshot;
-- write live Nginx/Certbot/SSH/systemd/site config;
-- enable timer, start/reload service, DNS;
-- copy TLS/private/GitHub SSH keys в repo;
-- guarantee compatibility new OS/packages.
+Действовавший набор восстановления от 2026-10-30 включал оба production-сайта и их симлинки `current`, но **не файлы публичного staging-сайта**. Публичный staging-сайт больше не входит в целевую область восстановления (решение 2026-12-09); приватное промежуточное извлечение архива этим инструментом остаётся неизменным. См. [инструкцию вывода из эксплуатации](retire-selectel-staging.ru.md).
 
-Live set 2026-10-30 включал оба production sites/current symlinks, **без public staging files**. Public staging excluded target (2026-12-09); private archive staging unchanged. [Retirement](retire-selectel-staging.ru.md).
+## Сначала: проверка метаданных без записи
 
-## Сначала: metadata verify без записи
-
-После отдельного restore four-file set verified offsite snapshot в **private temp dir**:
+После отдельного восстановления четырёхфайлового Recovery Set из проверенного удалённого снимка Restic в **приватный временный каталог** выполните локально:
 
 ```bash
 python3 scripts/recovery_archive.py \
   /secure/staging/20261030T211925.555690Z
 ```
 
-Path example заменить actual. Только manifest SHA-256, metadata scan/counts/integrity; **без contents/key material/detailed member names**.
+Путь приведён для примера; замените его *фактическим* приватным путём. Выполняются только проверка SHA-256 манифеста, сканирование метаданных архива, подсчёты и ограничения целостности; скрипт **не выводит содержимое файлов архива, ключевой материал или подробные имена элементов**.
 
-Manifest schema=1, SHA-256 hex, matching compressed bytes. Reject duplicates, absolute/parent traversal, hardlinks, special files, unsafe symlinks (outside extraction), nested entries under file/link, size/count excess. Let's Encrypt relative ../../archive links разрешены **только внутри archive**.
+Манифест должен иметь `schema=1`, шестнадцатеричный digest SHA-256 и совпадающее количество сжатых байтов. Инспектор отклоняет дублирующиеся элементы, абсолютные пути или пути с переходом к родителю, жёсткие ссылки, специальные файлы, небезопасные симлинки (включая цели вне извлечённого набора), элементы, вложенные под файлами/симлинками, и архивы, превышающие консервативные ограничения размера/количества. Симлинки, например относительные ссылки Let's Encrypt в `../../archive`, разрешены **только если они разрешаются внутри архива**.
 
-## Strict validation failure на absolute symlink
+## Когда строгая проверка не проходит из-за абсолютного симлинка
 
-**Real archive 2026-10-31** прошёл schema/size/SHA-256 на source VPS, strict validator Unsafe absolute or malformed symlink. **Не evidence corruption**: source links legitimately absolute, escape extraction root.
+**Реальный архив восстановления от 2026-10-31** прошёл проверки схемы манифеста, сжатого размера и SHA-256 на исходном Selectel VPS, но строгий валидатор метаданных вернул `Unsafe absolute or malformed symlink`. Это **не свидетельство повреждения архива**: симлинки исходного хоста могут законно использовать абсолютные пути, которые выходили бы за пределы изолированного корня извлечения.
 
-Не ослаблять extraction и не stage. Trusted checkout reviewed PR:
+**Не** ослабляйте правило извлечения и пока не извлекайте этот архив. Вместо этого из доверенной рабочей копии, совпадающей с проверенным коммитом PR, выполните:
 
 ```bash
 python3 -B scripts/recovery_archive.py \
@@ -45,24 +43,24 @@ python3 -B scripts/recovery_archive.py \
   --diagnose-symlinks
 ```
 
-Diagnostic rechecks SHA-256 до headers, **aggregate counts only** по area (Nginx, Let's Encrypt, systemd, website, other). Target classes: absolute represented in archive, external absolute, relative, malformed, traversal. No filenames/targets/content. Never enables extraction; archive_safe_for_staging=false unconditional.
+Диагностика повторно проверяет SHA-256 манифеста перед чтением заголовков архива и выдаёт **только агрегированные количества**, сгруппированные по исходной области симлинка (Nginx, Let's Encrypt, systemd, сайт или прочее). Классы целей различают абсолютные цели, *представленные в другом месте архива*, внешние абсолютные цели, относительные цели, некорректные цели и переходы по пути. Диагностика не выводит исходные имена файлов, строки назначения симлинков или содержимое файлов. Она никогда не разрешает извлечение, а результат `archive_safe_for_staging` безусловно остаётся `false`.
 
-Absolute link с target in archive потенциально **separately reviewed relative rewrite**, not implemented. External absolute links manual analysis, not replicate blindly. Strict verify_set/--stage-dir rejects all absolute.
+Абсолютная ссылка с целью, представленной внутри архива, может стать кандидатом для **отдельной явно проверенной замены на относительную ссылку**, но это ещё не реализовано. Внешние абсолютные ссылки требуют ручного анализа; их нельзя вслепую воспроизводить в приватном промежуточном каталоге. Исходные строгие пути `verify_set` и `--stage-dir` продолжают отклонять все абсолютные симлинки.
 
-## Real archive symlink inventory (owner, 2026-10-31)
+## Инвентарь симлинков реального архива, предоставленный оператором (2026-10-31)
 
-Aggregate diagnostic exact protected set: **681 entries, 112 symlinks**, SHA-256/size match; **0 malformed member names**.
+Оператор запустил диагностику только с агрегированными результатами против точного защищённого Recovery Set. Сообщено: **681 элемент архива и 112 симлинков**; SHA-256 и сжатая длина совпали с манифестом. Было **ноль некорректных имён элементов**. Симлинки распределились так:
 
-- 22 relative targets represented.
-- 6 absolute represented.
-- 83 absolute **not represented**.
-- 1 relative not represented.
+- 22 относительные цели, представленные внутри архивного дерева;
+- 6 абсолютных целей, представленных в архиве;
+- 83 абсолютные цели, **не представленные в архиве**;
+- 1 относительная цель, не представленная в архиве.
 
-**79 из 83 external absolute** из systemd, 3 Nginx, 1 other. Может быть normal enablement links to package units, **не proof** replacement availability/correctness. Не считать все damaged или safe.
+**79 из 83 внешних абсолютных целей ссылок происходят из systemd**, 3 — из Nginx и 1 — из другой области. Это может быть нормальным механизмом включения systemd со ссылками на unit-файлы, управляемые пакетами, но **не доказывает**, что эти цели доступны или корректны на заменяющем VPS. Не классифицируйте ошибочно все 83 как повреждённые и не считайте их безопасными для извлечения.
 
-### Metadata verification отдельно от extraction
+### Отделение проверки метаданных только для чтения от извлечения
 
-Strict verify_set отклоняет absolute/unresolved, unchanged extract escape. New command допускает только archival metadata:
+Исходный строгий `verify_set` по-прежнему отклоняет абсолютные и неразрешённые ссылки, поскольку извлечение этих ссылок без изменений могло бы выйти за пределы приватного промежуточного корня. Более новая команда ниже разрешает их наличие **только как архивных метаданных**:
 
 ```bash
 python3 -B scripts/recovery_archive.py \
@@ -70,13 +68,13 @@ python3 -B scripts/recovery_archive.py \
   --metadata-only
 ```
 
-Verify manifest SHA-256/size/member paths/duplicates/types/count/expanded size/file/symlink parents. Не certify targets, approve restore или extract. Output safe_to_stage: false. Tests: metadata-only records не bypass strict staging.
+Она проверяет SHA-256 манифеста, размер архива, пути элементов, дублирующиеся пути, типы, количество элементов, ограничения развёрнутого размера и безопасность родительских файлов/симлинков. Она **не** сертифицирует цель симлинка, не выдаёт разрешение на восстановление и ничего не извлекает. Вывод должен явно включать `safe_to_stage: false`. Тесты гарантируют, что передача записей только метаданных функции извлечения не может обойти строгую защиту ссылок.
 
-review_certbot_systemd.py вызывает metadata-only для selected evidence, `safe_to_apply_without_further_review: false`. Оба на real archive — read-only acceptance, не clean-host DR.
+Отдельный инспектор `review_certbot_systemd.py` теперь вызывает проверку только метаданных для безопасного чтения выбранных конфигурационных свидетельств. Он по-прежнему возвращает `safe_to_apply_without_further_review: false`. Запуск обоих скриптов против защищённого реального архива — **приёмочная проверка только для чтения**, а не репетиция аварийного восстановления чистого хоста.
 
-## Затем: optional private staging на НОВОМ isolated host
+## Затем: необязательное приватное промежуточное извлечение на НОВОМ изолированном хосте
 
-Только concrete recovery need/protected local storage:
+Только при конкретной потребности восстановления и защищённом локальном хранилище выполните:
 
 ```bash
 python3 scripts/recovery_archive.py \
@@ -85,50 +83,48 @@ python3 scripts/recovery_archive.py \
   --acknowledge-sensitive-data
 ```
 
-Destination **nonexistent absolute** под /tmp или /var/tmp. Failed stage удаляет только new temp stage, archive unchanged. Regular files0600, dirs0700; original owner/mode **не установлены**, отдельный reviewed restore. Symlinks last after validate. Stage может содержать **plaintext private keys/secrets**; encryption/root-only где applicable, secure removal. Folder deletion не guaranteed forensic erasure.
+Назначение промежуточного извлечения должно быть **несуществующим абсолютным путём** под `/tmp` или `/var/tmp`. При неуспешном извлечении удаляется только вновь созданный временный промежуточный каталог; исходные архивы не изменяются. Все извлечённые обычные файлы получают режим `0600`, каталоги `0700`; исходные владельцы и режимы **не устанавливаются**, а их исходное сохранение требует отдельной проверенной процедуры восстановления. Симлинки создаются последними после валидации. Этот каталог **может содержать незашифрованные закрытые ключи или другие секреты**; обеспечивайте шифрование хоста, доступ только root там, где применимо, и безопасно удалите каталог, когда он больше не нужен. Удаление папки не гарантирует судебно-техническое стирание на всех носителях.
 
-Не stage current VPS ради demo; сначала review/synthetic CI. Никогда /, /etc, /var/www/live release. tar -xf -C / или recursive cp не approved.
+Не извлекайте архив на действующем VPS только для демонстрации функции: первая цель — проверка кода и синтетическая валидация CI. Никогда не направляйте назначение в `/`, `/etc`, `/var/www` или любое дерево production-релизов. Ни `tar -xf -C /`, ни рекурсивный `cp` не являются одобренными операциями восстановления.
 
-## Local/CI checks
+## Локальные проверки и CI
 
 ```bash
 python3 -m unittest discover -s tests -p 'test_*.py' -v
 python3 -m py_compile scripts/recovery_archive.py
 ```
 
-Synthetic archives: checksum, valid site/Let's Encrypt relative links, private staging, malicious tar entries; без S3/secrets/VPS.
+Тесты используют временные синтетические архивы. Они охватывают валидацию контрольной суммы, допустимые относительные симлинки сайтов и Let's Encrypt, приватное промежуточное извлечение и вредоносные элементы tar, не затрагивая S3, реальные секреты или VPS.
 
-## Не закрытые clean-host gates
+## Недостающие этапы приёмки чистого хоста
 
-1. Независимые Restic S3 creds/password off-host.
-2. Recreate package/module/deploy-user baseline на disposable Ubuntu guarded Ansible.
-3. Restore selected snapshot isolated, review configs, ownership, targets, secret policies. Active install отдельно authorized.
-4. Оба sites, Nginx/Certbot TLS, CI deployments/rollback до DNS.
+1. Получить учётные данные Restic S3 и пароль репозитория независимо от старого VPS, используя безопасный процесс восстановления вне хоста.
+2. Воссоздать проверенное базовое состояние пакетов/модулей/пользователей развёртывания на **одноразовом** Ubuntu-сервере с помощью отдельного защищённого playbook Ansible.
+3. Восстановить выбранный снимок в изолированный каталог, проверить его рассмотренную конфигурацию, владение файлами, цели симлинков и политики секретов. Только после этого устанавливать активную конфигурацию сайтов по отдельному разрешению.
+4. Подтвердить оба production-сайта, TLS Nginx/Certbot, развёртывания GitHub Actions и откат до любого переключения DNS.
 
-[Ansible](web-vps-bootstrap.ru.md), [portable migration](portable-vps-migration.md).
+См. [начальную подготовку веб-VPS через Ansible](web-vps-bootstrap.ru.md) и [инструкцию переносимой миграции VPS](portable-vps-migration.ru.md). Перечень выше отражает контрольные точки исходного документа; не является разрешением на новую репетицию.
 
-## Отдельный active website payload path (F2, 2026-12-10)
+## Отдельный путь восстановления активной полезной нагрузки сайтов (F2, 2026-12-10)
 
-[Website-only helper](../../scripts/recover_web_releases.py) — узкая альтернатива при strict whole archive failure. Проверяет compressed hash/full structure metadata-only, интерпретирует ровно две current pointer strings как data. Requires observed Saypix commit-ID layout, frontend commit/run/attempt/site, critical files/matching release-id.txt. No archived symlink follow/rewrite/create; non-regular payload rejected.
+[Помощник восстановления только сайтов](../../scripts/recover_web_releases.py) предоставляет более узкую альтернативу, когда **полный** архив не может пройти строгую проверку симлинков. Он проверяет хеш полного сжатого архива и структуру элементов через инспекцию только метаданных, затем интерпретирует ровно две строки указателей current как данные. Требуются наблюдавшаяся схема релиза Saypix с ID коммита и схема frontend commit/run/attempt/site, критические публичные файлы и совпадающий release-id.txt frontend. Ни один архивный симлинк не прослеживается, не переписывается и не создаётся. Любой элемент полезной нагрузки, не являющийся обычным файлом, отклоняется.
 
-Inventory-only private restored set:
-
+Только инвентаризация из приватного восстановленного Recovery Set:
 ```bash
 python3 -B scripts/recover_web_releases.py /secure/path/RECOVERY_SET
 ```
 
-Только independently approved isolated host/private encrypted storage, separate opt-in copies regular files в **new private** /tmp или /var/tmp:
-
+Только на независимо одобренном изолированном хосте/приватном зашифрованном хранилище отдельное явное согласие копирует выбранные обычные файлы в **новый** приватный каталог под /tmp или /var/tmp:
 ```bash
 python3 -B scripts/recover_web_releases.py /secure/path/RECOVERY_SET \
   --stage-dir /var/tmp/reviewed-web-payload \
   --acknowledge-sensitive-data
 ```
 
-Две child dirs saypix/zolotoy только active static payload. TLS/SSH/systemd/old releases/retired staging не копируются. Всё равно sensitive; files0600 dirs0700, original installation owner/mode/pointers не recreated. Source manifest/dir/archive executing operator owned, no group/other access. Opened archive inode/hash rechecked after read. Failed stage removes only its new dir.
+Два дочерних каталога saypix и zolotoy содержат только активную статическую полезную нагрузку релизов. TLS, SSH, systemd, старые релизы и выведенный из эксплуатации staging не копируются. Тем не менее рассматривайте весь вывод как конфиденциальный; режимы файлов — 0600, каталогов — 0700, исходные установочные владельцы/режимы и указатели релизов не воссоздаются. Исходные манифест, каталог и архив должны принадлежать исполняющему оператору без доступа группы/прочих. Inode/хеш открытого архива проверяется повторно после чтения. При неуспешном извлечении удаляется только собственный вновь созданный каталог.
 
-Не делает complete archive safe; strict verifier/general staging unchanged. Output whole_archive_safe_to_stage=false, safe_to_install=false. Services/pointer/DNS/source host unchanged. Synthetic tests actual layouts/TLS & historical isolation/hostile inputs. Real inventory/optional staging требуют отдельно approved isolated restore independent credentials. Не permission install или full DR.
+Это **не** делает полный архив безопасным для извлечения; существующий строгий верификатор и общий путь промежуточного извлечения неизменны. Вывод явно сообщает whole_archive_safe_to_stage=false и safe_to_install=false. Сервисы, указатели релизов, DNS и исходный VPS не изменяются. Синтетические тесты охватывают фактически наблюдавшиеся формы схем релизов, изоляцию от TLS и исторической полезной нагрузки, а также враждебные входные данные. Инвентарь реального Recovery Set и необязательное промежуточное извлечение всё ещё требуют отдельно одобренного изолированного восстановления с независимыми учётными данными. Никогда не используйте помощник как разрешение на установку сайта или заявление о полном аварийном восстановлении.
 
-### Real-archive acceptance 2026-12-10
+### Наблюдавшаяся приёмка реального архива 2026-12-10
 
-Protected set metadata-only PASS (1,055 entries, 788 regular, 157 dirs, 110 symlinks), website-only inventory source VPS. Stage/symlink не создан. Later 20:02 UTC post-gzip snapshot independently passed same checks, все 21 Saypix/120 frontend payload byte-for-byte retained releases. Четыре exact remote files retrieved matching SHA-256. Закрывает real archive inventory, не private staging/independent restore/strict whole-tree extraction/replacement acceptance. External links не certified; strict guard сохраняется.
+Существующий защищённый Recovery Set прошёл проверку только метаданных (1 055 элементов, 788 обычных файлов, 157 каталогов, 110 симлинков) и инвентаризацию только сайтов на исходном VPS. Промежуточный каталог или симлинк не создавался. Более поздний снимок после gzip от 20:02 UTC независимо прошёл те же проверки метаданных и выбора активного релиза; все 21 файл полезной нагрузки Saypix и 120 frontend побайтово совпали с сохранёнными файлами их релизов. Четыре точных удалённых файла Recovery Set получены с совпадающим SHA-256. Это закрывает инвентарь реального архива, а не приватное промежуточное извлечение, независимое восстановление, строгое извлечение всего дерева или приёмку заменяющего хоста. Внешние ссылки архива по-прежнему не сертифицированы для извлечения. Сохраняйте существующую строгую защиту.

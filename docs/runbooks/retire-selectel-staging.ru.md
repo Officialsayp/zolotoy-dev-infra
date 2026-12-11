@@ -2,42 +2,40 @@
 
 [English](retire-selectel-staging.md) · **Русский**
 
-> Перевод исходного документа; даты, технические значения и ограничения сохранены.
+Решение: 2026-12-09, одобрено владельцем. Статус: **публичный staging выведен из эксплуатации; проверки резервных копий после вывода пройдены; удаление GitHub Environment staging подтверждено владельцем** (2026-12-09). Не повторяйте эту транзакцию.
 
-Решение владельца 2026-12-09. Статус: **public staging retired; post-retirement backup evidence passed; удаление staging GitHub Environment подтверждено владельцем** (2026-12-09). Не повторять транзакцию.
+## Свидетельства завершения — 2026-12-09
 
-## Доказательства завершения — 2026-12-09
+- [Frontend PR #33](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/33) удалил код развёртывания публичного staging и сохранил production-развёртывание и локальные эталонные тестовые фикстуры. Последующий [production workflow](https://github.com/Officialsayp/zolotoy-dev-frontend/actions/runs/48274616301) прошёл. [Infrastructure PR #2](https://github.com/Officialsayp/zolotoy-dev-infra/pull/2) обновил область восстановления чистого хоста.
+- Проверенная транзакция вывода из эксплуатации Nginx прошла проверку синтаксиса и плавный reload. Оператор зафиксировал 68/68 сравнений production-ответов. Выведенное из эксплуатации имя хоста возвращает HTTP 410 и отклоняет TLS-рукопожатия; старое веб-дерево и домашний каталог аккаунта помещены в карантин в приватный архив с проверенной контрольной суммой. Выделенная учётная запись развёртывания заблокирована, срок действия истёк, задана оболочка без входа; она не удалена.
+- Удалена только DNS A-запись выведенного из эксплуатации staging. Оба авторитетных DNS-сервера вернули NXDOMAIN; production и другие записи зоны сохранены. Certbot удалил только выделенную выведенную линию сертификата; четыре активные линии остались. Отзыв в CA не выполнялся. Последующие production-проверки включали 28/28 публичных Markdown-ответов и четыре имени TLS-хостов. Production-сайты и origin для maxzolotoy.com остаются активными.
+- Временный привилегированный доступ учётной записи аудита отозван; независимая непривилегированная проверка sudo отклонила повышение привилегий.
+- Удалённое копирование и проверка Restic успешно завершились в 10:55:10 и 10:55:13 UTC соответственно. Recovery Set после вывода из эксплуатации прошёл локальную проверку размера/SHA-256, точное сравнение файлов Nginx, проверки наличия обоих production-корней, четырёх линий продления и исключений выведенного веб-дерева, путей TLS live/archive и временного правила sudo. Соответствующий зашифрованный удалённый снимок (10:55:06 UTC, тег `site-recovery-v1`) содержал все четыре ожидаемых файла; полученный манифест побайтово совпал с локальным. Полные идентификаторы и подробности защищённого архива остаются в приватных записях оператора. Новый удалённый tar-архив не был независимо получен или восстановлен; это не тест восстановления на заменяющем хосте.
+- Владелец подтвердил удаление GitHub Environment `selectel-staging`. Проверка через Administration API недоступна; `selectel-production` находится вне области удаления и должен быть сохранён.
 
-- [Frontend PR #33](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/33) удалил код публичного staging deploy, сохранил production и local reference fixtures. Последующий [production workflow](https://github.com/Officialsayp/zolotoy-dev-frontend/actions/runs/48274616301) успешен. [Infrastructure PR #2](https://github.com/Officialsayp/zolotoy-dev-infra/pull/2) обновил scope clean-host recovery.
-- Reviewed Nginx retirement transaction прошла syntax validation/graceful reload. 68/68 сравнений production responses. Retired hostname HTTP410/TLS handshake reject; старый web tree и account home изолированы в private checksum-verified archive. Dedicated deploy account locked, expired, non-login shell; не удалён.
-- Удалена только staging DNS A record. Оба authoritative NS вернули NXDOMAIN; production и другие zone records сохранены. Certbot удалил только отдельную retired certificate lineage; осталось четыре активных. CA revocation не выполнялась. Последующие проверки включили 28/28 public Markdown и четыре TLS hostnames. Оба сайта и origin maxzolotoy.com действуют.
-- Temporary privileged access audit account отозван, independent unprivileged sudo check отклонил elevation.
-- Offsite backup/Restic check успешно 10:55:10 и 10:55:13 UTC. Post-retirement Recovery Set прошёл local size/SHA-256, exact Nginx comparison, presence обоих production roots, четыре renewal lineage, exclusion retired web tree, TLS live/archive paths и temporary sudo rule. Matching encrypted remote snapshot 10:55:06 UTC, tag `site-recovery-v1`, содержал четыре ожидаемых файла; извлечённый manifest совпал с локальными bytes. Full IDs и protected archive details в private operator records. Новый remote tarball не извлекался независимо и не восстанавливался; это не replacement-host test.
-- Владелец подтвердил удаление Environment selectel-staging. Admin API verification недоступна; selectel-production вне scope и сохраняется.
+Вывод публичного staging и проверки резервного копирования P0 завершены; исторический архив восстановления staging хранится приватно. Его отдельный охват удалённой копией и политика хранения/уничтожения не установлены этой проверкой. Не восстанавливайте выведенное имя хоста или учётные данные из старых резервных копий.
 
-Public retirement и P0 backup checks завершены. Historical staging recovery archive хранится приватно. Его отдельное offsite coverage и retention/destruction policy этой проверкой не установлены. Не восстанавливать retired hostname/credentials из старых backups.
+## Историческое базовое состояние до вывода из эксплуатации
 
-## Исторический baseline до retirement
+- До вывода из эксплуатации `origin.zolotoy.dev` имел собственную DNS-only A-запись на общий Selectel VPS. На момент проверки в зоне не было маршрутов Cloudflare Worker.
+- Последний успешный ручной staging workflow: 2026-10-18, запуск 39130464671.
+- Staging имел собственный указатель `/var/www/zolotoy-dev/releases/current` и SSH-идентичность `zolotoydeploy`. Production использует `zolotoyprod`, `/var/www/zolotoy-dev-production/current` и отдельные блокировки/откат.
+- Nginx ранее имел отдельные HTTP/HTTPS виртуальные хосты staging и отдельную линию сертификата. Проверьте фактические SAN сертификата и область продления до удаления.
+- Существующие Recovery Sets сайтов исключают дерево staging-сайта. Явно архивируйте его до изменения хоста. Результат задачи копирования не доказывает полное восстановление.
 
-- origin.zolotoy.dev имел отдельный DNS-only A к shared Selectel VPS. Cloudflare Worker routes в зоне не наблюдалось.
-- Последний успешный manual staging workflow 2026-10-18 run 39130464671.
-- Staging имел /var/www/zolotoy-dev/releases/current и SSH identity zolotoydeploy. Production: zolotoyprod, /var/www/zolotoy-dev-production/current, separate lock/rollback.
-- Nginx имел отдельные HTTP/HTTPS vhosts и certificate lineage. До удаления проверить SANs/renewal scope.
-- Site Recovery Sets не включали staging tree. Перед изменением хоста отдельно архивировать. Успех backup job не доказательство full restore.
+## Историческая последовательность транзакции (только для справки — завершена)
 
-## Историческая последовательность (только reference — выполнено)
+Не выполняйте повторно на действующем production-хосте.
 
-Не исполнять повторно на текущем production.
+1. Слейте проверенный frontend PR вывода из эксплуатации после CI; убедитесь, что staging-развёртывание не выполняется. Отключите выведенный GitHub Environment staging и выделенный SSH-доступ, убедившись, что production-учётные данные отдельны.
+2. С временным разрешённым root-доступом создайте доступный только root архив восстановления дерева релизов staging и метаданных, авторизации аккаунта, точной конфигурации Nginx и выделенной линии сертификата. Проверьте digest архива и содержимое без вывода закрытых ключей. Сохраните production-резервное копирование вне хоста неизменным.
+3. Отключите только виртуальные хосты staging и доступ развёртывания; убедитесь, что несовпадающий staging SNI/Host не может обслуживать другой production-сайт. Проверьте конфигурации Nginx и SSH до reload. Проверьте оба production-сайта, `www.maxzolotoy.com` и `origin.maxzolotoy.com`, включая фактические ID релизов, политики безопасности/noindex, TLS и Markdown. Восстановите исходную конфигурацию, если эти проверки не проходят.
+4. Удалите только staging DNS A-запись после того, как хост прекратил обслуживать staging. Проверьте авторитетный DNS и неизменность записей apex/почты/верификации. Удалите выделенную линию Certbot средствами Certbot после того, как никакая действующая конфигурация Nginx на неё не ссылается; никогда не удаляйте общий сертификат.
+5. Поместите staging-файлы/данные аккаунта в карантин вне веб-корня и предотвратите вход в аккаунт. Проверьте зависимости резервного копирования/очистки/продления и восстановления. Не уничтожайте окончательно архив восстановления или исторические снимки.
+6. Выполните резервное копирование/проверку после вывода из эксплуатации и подтвердите охват восстановления текущей production-конфигурации. Проверьте публичный DNS, production endpoints, SSH и таймеры. Зафиксируйте фактические изменения, оставшиеся ограничения и инструкции отката.
 
-1. Merge reviewed frontend retirement PR после CI, проверить отсутствие staging deployment. Disable retired Environment и dedicated SSH после проверки distinct production credentials.
-2. С temporary authorized root создать root-only recovery archive staging releases/metadata, account auth, exact Nginx и dedicated cert lineage. Verify digest/content без печати private keys. Production offsite backup сохранить.
-3. Disable только staging vhosts/deploy access; исключить обслуживание другого production сайта unmatched SNI/Host. Validate Nginx/SSH до reload. Проверить оба сайта, www.maxzolotoy.com и origin.maxzolotoy.com, release IDs, security/noindex, TLS, Markdown. При failure вернуть original config.
-4. Удалить только staging A после прекращения serving. Verify authoritative DNS, unchanged apex/mail/verification. Dedicated Certbot lineage удалить через Certbot после исключения active references; не shared certificate.
-5. Quarantine staging files/account data вне web root, запретить login. Проверить backup/prune/renewal/recovery dependencies. Не уничтожать permanently recovery archive/history snapshots.
-6. Post-retirement backup/check, current config coverage. Public DNS, production endpoints, SSH, timers. Record actual changes, limits, rollback.
+## Политика восстановления
 
-## Recovery policy
+Базовое состояние чистого хоста больше не создаёт прежнюю staging-идентичность или каталоги. Защита старого указателя намеренно остаётся консервативной. Исторические архивы, документы и тесты могут упоминать пять TLS-имён; новое восстановление должно восстанавливать только текущие активные production-имена: `maxzolotoy.com`, `www.maxzolotoy.com`, `origin.maxzolotoy.com`, `zolotoy.dev`. Не устанавливайте исторические записи staging Nginx/TLS и не возобновляйте его учётные данные. Сохраняйте локальные тестовые фикстуры; они не являются публичными окружениями.
 
-Clean-host baseline больше не создаёт legacy staging identity/directories. Old-pointer guard намеренно консервативен. Исторические архивы/docs/tests могут содержать пять TLS names; новые recovery восстанавливают только четыре active production hostnames: maxzolotoy.com, www.maxzolotoy.com, origin.maxzolotoy.com, zolotoy.dev. Не устанавливать historical staging Nginx/TLS и не оживлять credentials. Local test fixtures сохранить — они не public environments.
-
-Offline Certbot metadata checker поддерживает explicit production-only mode для новых Recovery Sets; historical mode для пяти имён. Independent replacement-host recovery не проверен. Production DNS, mail, releases, deploy keys, auto rollback вне scope retirement.
+Офлайн-проверка метаданных Certbot поддерживает явный режим только production для новых наборов восстановления; используйте исторический режим для проверки архивов с пятью именами. Независимое восстановление на заменяющем хосте остаётся неподтверждённым. Production DNS, почта, дерево релизов, ключ развёртывания и автоматический откат не входят в область вывода staging из эксплуатации.

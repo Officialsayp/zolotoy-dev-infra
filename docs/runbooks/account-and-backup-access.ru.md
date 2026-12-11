@@ -1,62 +1,60 @@
-# E4 — восстановление аккаунтов и D2 — проверка устойчивости backup к удалению
+# E4 — восстановление аккаунтов и D2 — проверка устойчивости резервных копий к удалению
 
 [English](account-and-backup-access.md) · **Русский**
 
-> Перевод исходного документа; даты, технические значения и границы доказательств сохранены.
-
-Наблюдение 2026-12-10. Это read-only audit аккаунтов и предлагаемая recovery architecture, не разрешение создать bucket, ротировать credentials, применять IAM rules или удалять objects. Никогда не храните credentials, backup codes, private keys, recovery phrases, MFA QR codes или raw S3 config в репозитории.
+Наблюдения от 2026-12-10. Это аудит аккаунтов только для чтения и предлагаемый проект восстановления, а не разрешение на создание бакета, ротацию учётных данных, применение правил IAM или удаление объектов. Никогда не храните в этом репозитории учётные данные, резервные коды, закрытые ключи, фразы восстановления, QR-коды MFA или необработанную конфигурацию S3.
 
 ## Проверенные меры
 
-- Cloudflare user details вернул two_factor_authentication_enabled=true. Token inventory вернул 403; token verification через user-token endpoint вернул 401, при этом разрешённые zone/user operations работали. Не выводите scope/validity OAuth/API token из unsupported/denied endpoints. Расширение прав не запрашивалось.
-- GitHub public API вернул custom deployment branch policy для saypix/direct-origin и zolotoy-dev-frontend/selectel-production: строго main (branch), administrative bypass disabled. Ранее ошибочный регистр Main исправлен в saypix, последующий production deployment успешен. Account MFA, sessions, tokens и recovery methods не доступны текущему GitHub connector.
-- HetrixTools вернул restricted API access к шести операциям: v3 Ping, v3 GET Contact Lists, v3 GET Uptime Monitors, v3 GET Uptime Report, v2 Add Uptime Monitor, v2 Edit Uptime Monitor. Per-asset restriction не сообщалось. Это не read-only credential; write privileges намеренны при настройке monitor. Рассмотрите сужение, когда управление больше не нужно. Не отзывайте активный credential вслепую.
-- Managed ED25519 fingerprint Gateway совпал с единственным authorized key непривилегированного gateway-audit login. SSH password locked, независимый sudo -n probe после обслуживания отклонён. Это не доказательство MFA или session settings самого Gateway account.
-- Обе deploy identities отделены от owner/audit access. Не удаляйте исторические owner keys, пока владелец не идентифицирует их и не подтвердит независимый новый login и provider console access.
+- Сведения о пользователе Cloudflare вернули two_factor_authentication_enabled=true. Запрос инвентаря токенов вернул 403; проверка токена через endpoint пользовательского токена вернула 401, при этом разрешённые операции с зонами и пользователем работали. Не выводите область действия или действительность OAuth/API-токена из этих неподдерживаемых/отклонённых запросов. Расширение привилегий не запрашивалось.
+- Публичный API GitHub вернул пользовательскую политику веток развёртывания для обоих окружений saypix/direct-origin и zolotoy-dev-frontend/selectel-production: строго main (branch), административный обход отключён. Более ранняя ошибка регистра Main в saypix исправлена, последующее production-развёртывание прошло. MFA аккаунта, сессии, токены и способы восстановления недоступны через действующее подключение GitHub.
+- HetrixTools вернул ограниченный доступ API к шести операциям: v3 Ping, v3 GET Contact Lists, v3 GET Uptime Monitors, v3 GET Uptime Report, v2 Add Uptime Monitor и v2 Edit Uptime Monitor. Ограничения по отдельным объектам не сообщены. Это не учётные данные только для чтения; права записи намеренно предоставлены во время настройки мониторинга. Пересмотрите их сужение, когда управление больше не потребуется. Не отзывайте действующие учётные данные вслепую.
+- Управляемый ED25519-отпечаток Gateway совпал с единственным разрешённым ключом непривилегированного пользователя gateway-audit. SSH-пароль заблокирован, независимая проверка sudo -n отклонена после обслуживания. Это не доказывает настройки MFA или сессий самого аккаунта Gateway.
+- Идентичности развёртывания обоих сайтов остаются отделёнными от доступа владельца и аудита. Не удаляйте исторические ключи владельца, пока он не идентифицирует их и не подтвердит независимый новый вход и доступ к консоли провайдера.
 
-## Приёмка только владельцем (записывать статус, не секреты)
+## Приёмка только владельцем (записывать статус, никогда не значения секретов)
 
-Для GitHub, Cloudflare, Selectel, Proton Mail, Gateway и HetrixTools: проверить включённые second factors где поддерживаются, backup recovery methods, известные sessions/devices, security notifications и authorized apps. Предпочитать passkeys/security keys и независимые recovery methods при доступности. Recovery codes — в encrypted vault с независимым маршрутом доступа. Не принуждать logout и не сбрасывать работающий factor в рутинном тесте.
+Для GitHub, Cloudflare, Selectel, Proton Mail, Gateway и HetrixTools проверьте включённые вторые факторы там, где они поддерживаются, резервные способы восстановления, известные сессии/устройства, уведомления безопасности и авторизованные приложения. Предпочтительны passkey/аппаратные ключи и независимые способы восстановления, если доступны. Храните коды восстановления в зашифрованном хранилище с независимо доступным способом восстановления. Не выполняйте принудительный выход или сброс действующего фактора в качестве обычного теста.
 
-- GitHub: [authentication settings](https://github.com/settings/security), [SSH keys](https://github.com/settings/keys), [applications](https://github.com/settings/applications). Проверить account security и unused keys/tokens без раскрытия значений.
-- Cloudflare: profile authentication, API-token permission/resource scope в dashboard. Сохранять активную DNSSEC operation, не отзывать integration, необходимую для staged acceptance.
-- Selectel: account security, project roles, service-user identity, S3 key scope, bucket policy, emergency console access.
-- Proton Mail: account recovery/authentication независимо от VPS. Email recovery должно пережить потерю сервера.
-- Gateway/HetrixTools: provider account security settings и connected app sessions отдельно от проверенного server/API scope.
+- GitHub: [настройки аутентификации](https://github.com/settings/security), [SSH-ключи](https://github.com/settings/keys), [приложения](https://github.com/settings/applications). Проверьте безопасность аккаунта и неиспользуемые ключи/токены без раскрытия значений.
+- Cloudflare: проверьте аутентификацию профиля и область разрешений/ресурсов API-токенов в панели. Сохраните действующую операцию DNSSEC и не отзывайте интеграцию, необходимую для её поэтапной приёмки.
+- Selectel: проверьте безопасность аккаунта, роли проекта, идентичность сервисного пользователя, область действия S3-ключа, политику бакета и аварийный доступ к консоли.
+- Proton Mail: проверьте восстановление аккаунта и аутентификацию независимо от VPS. Восстановление почты должно переживать потерю сервера.
+- Gateway и HetrixTools: проверьте настройки безопасности аккаунтов провайдеров и сессии подключённых приложений отдельно от проверенной области доступа сервера/API.
 
-Отмечать PASS только по реальному owner/provider evidence. Не запрашивать passwords, recovery codes или key material в чате. GitHub рекомендует хотя бы два authentication methods и secure offline recovery: [account security guidance](https://docs.github.com/en/code-security/tutorials/implement-supply-chain-best-practices/securing-accounts).
+Отмечайте пункт пройденным только по фактическим свидетельствам владельца/провайдера. Не запрашивайте пароли, коды восстановления или ключевой материал в чате. GitHub рекомендует как минимум два способа аутентификации и безопасное офлайн-восстановление: [рекомендации по безопасности аккаунта](https://docs.github.com/en/code-security/tutorials/implement-supply-chain-best-practices/securing-accounts).
 
-## D2 — предлагаемое разделение credentials, ещё не внедрено
+## D2 — предлагаемое разделение учётных данных, ещё не внедрено
 
-Существующий private Selectel S3 bucket: versioning enabled, Object Lock/lifecycle policy не наблюдались, нет public group ACL grants и observed wildcard-principal Allow policy. Не доказывает deletion resistance/effective IAM. Production Restic client не должен иметь неограниченные bucket administrator permissions только ради backup/check.
+В существующем приватном бакете Selectel S3 включено версионирование, не наблюдалось Object Lock/политики жизненного цикла, публичных групповых разрешений ACL и политики Allow с wildcard-principal. Эти факты не доказывают устойчивость к удалению или эффективные права IAM. Production-клиент Restic не должен сохранять неограниченные права администратора бакета только для обычного копирования/проверки.
 
-Selectel оценивает project/account role до bucket policy. Роль s3.user можно сочетать с bucket-specific policy: [access model](https://docs.selectel.ru/s3/about/manage-access/), [bucket policy operations](https://docs.selectel.ru/s3/buckets/bucket-policy/about-bucket-policy/).
+Selectel оценивает роль проекта/аккаунта до политики бакета. Роль s3.user может сочетаться с политикой конкретного бакета: [модель доступа](https://docs.selectel.ru/s3/about/manage-access/), [операции с политикой бакета](https://docs.selectel.ru/s3/buckets/bucket-policy/about-bucket-policy/).
 
-Предлагаемые отдельные identities при условии совместимости provider/Restic:
+Предлагаемые отдельные идентичности, при условии совместимости с провайдером и Restic:
 
-1. Routine VPS client: только нужные list/read/write для реального Restic repository prefix. Разрешить normal lock creation/removal только по необходимости; запретить permanent object-version deletion, bucket/policy/versioning administration и governance bypass. Полный запрет DeleteObject может сломать Restic lock cleanup. До применения установить точную поддерживаемую семантику role/policy.
-2. Independent recovery client: read/list, при необходимости version-specific read/list; без routine mutation. Restic --no-lock для поддерживаемых read-only операций.
-3. Maintenance/admin identity: off-host, securely controlled, отдельно разрешаемая destructive maintenance. Не копировать на VPS. Не автоматизировать remote forget/prune до review политики/retention. Restic описывает отдельное administrative maintenance для append-only: [Restic retention security](https://restic.readthedocs.io/en/stable/060_forget.html).
+1. Обычный клиент VPS: только необходимые операции перечисления/чтения/записи в фактическом префиксе репозитория Restic. Разрешайте обычное создание/удаление блокировок лишь по необходимости; запретите окончательное удаление версий объектов, администрирование бакета/политики/версионирования и обход governance. Полный запрет всех DeleteObject может нарушить очистку блокировок Restic. Установите точную поддерживаемую семантику ролей/политик до применения чего-либо.
+2. Независимый клиент восстановления: чтение/перечисление и, при необходимости восстановления версий, чтение/перечисление конкретных версий; без обычных изменений. Используйте Restic --no-lock для поддерживаемых операций только для чтения.
+3. Идентичность обслуживания/администрирования: вне хоста, под защищённым контролем, отдельно разрешённая только для разрушительного обслуживания. Никогда не копируйте её на VPS. Не автоматизируйте удалённые forget/prune до проверки политики и хранения. Документация Restic описывает отдельное административное обслуживание конфигураций append-only: [безопасность политики хранения Restic](https://restic.readthedocs.io/en/stable/060_forget.html).
 
-Versioning не равно immutability. Default Object Lock всех Restic objects может мешать lock cleanup и maintenance; Compliance retention не обходится до срока. См. [Selectel Object Lock](https://docs.selectel.ru/s3/buckets/object-lock/). Рассмотреть отдельно защищённую recovery copy вместо blanket retention существующего working repository.
+Не интерпретируйте версионирование как неизменяемость. Object Lock по умолчанию для всех объектов Restic может мешать очистке блокировок и обслуживанию репозитория; хранение Compliance нельзя обойти до истечения срока. См. [Selectel Object Lock](https://docs.selectel.ru/s3/buckets/object-lock/). Рассмотрите отдельно защищённую копию для восстановления вместо включения универсального правила хранения в существующем рабочем репозитории.
 
-## План приёмки на disposable test repository
+## План приёмки на одноразовом тестовом репозитории
 
-Требуется отдельно утверждённая область storage и назначенный independent operator. Не менять production bucket, existing backup, version или credential ради тестов.
+Требуются отдельно одобренная область хранилища и назначенный независимый оператор. Для этих тестов нельзя изменять фактический production-бакет, существующую резервную копию, версию или учётные данные.
 
-- Зафиксировать actual principal, project role, allowed actions и test prefix приватно. Минимальная policy по поддерживаемому provider syntax.
-- Инициализировать только disposable repository с synthetic non-secret files. Доказать routine backup, lock cleanup, check и retrieval.
-- Доказать, что routine identity не может удалить protected data/snapshot version, администрировать versioning/policy или обойти retention. Destructive negative tests только synthetic objects, никогда production snapshots.
-- Доказать отдельному recovery identity возможность list/retrieve original data с точным SHA-256 с независимого хоста.
-- Зафиксировать provider version-storage cost и retention behavior. Restore старой версии после имитации удаления synthetic object.
-- Только после PASS подготовить отдельно разрешённую credential/policy migration с backup, rollback и health-monitor acceptance. Production jobs/credentials пока неизменны.
+- Зафиксируйте фактического principal, роль проекта, разрешённые действия и тестовый префикс приватно. Создайте минимальную политику с поддерживаемым провайдером синтаксисом.
+- Инициализируйте только одноразовый репозиторий с синтетическими файлами без секретов. Докажите работоспособность обычного копирования, очистки блокировок, проверки и получения данных.
+- Докажите, что обычная идентичность не может удалить защищённую версию данных/снимка, администрировать версионирование/политику или обходить хранение. Разрушительные негативные тесты нацелены исключительно на синтетические объекты, никогда на production-снимки.
+- Докажите, что отдельная идентичность восстановления может перечислить и получить исходные данные с точным SHA-256 с независимого хоста.
+- Зафиксируйте стоимость хранения версий у провайдера и поведение политики хранения. Восстановите старую версию после имитации удаления синтетического объекта.
+- Только после прохождения этих проверок подготовьте отдельно разрешённую миграцию учётных данных/политики с резервированием, откатом и приёмкой мониторинга состояния. До этого существующие production-задачи и учётные данные остаются неизменными.
 
-## F2 — независимость recovery
+## F2 — независимость восстановления
 
-Mac restore 31 октября успешен для конкретного исторического snapshot; см. [independent restore](independent-macos-restic-restore.md). Recovery Set 10 декабря 18:36 UTC получен и проверен на существующем VPS после E2 и отзыва temporary privilege. Повторить независимый Mac test для нового точного snapshot и четырёхфайлового Recovery Set с независимо сохранёнными от VPS credentials. Не использовать старый snapshot ID для заявления текущего recovery. Точный ID и manifest владелец хранит приватно.
+Восстановление с Mac 31 октября прошло для конкретного исторического снимка; см. [независимое восстановление](independent-macos-restic-restore.ru.md). Recovery Set от 10 декабря 18:36 UTC был получен и проверен на существующем VPS после всех изменений E2 и отзыва временных привилегий. На этой контрольной точке требовалось повторить независимый Mac-тест для нового точного снимка и четырёх файлов Recovery Set с учётными данными, хранящимися независимо от VPS. Не переиспользуйте идентификатор исторического снимка из старой инструкции, утверждая актуальное восстановление. Текущий точный идентификатор и манифест архива хранятся приватно владельцем.
 
-Повторная проверка не требует ещё одного сервера. Full replacement-host rehearsal не подтверждён: нужен отдельно согласованный disposable host, package/bootstrap plan, reviewed archive staging, deploy credential rebind, private TLS recovery, smoke и rollback. Не менять live DNS, не направлять production traffic на test host.
+Эта повторная проверка не требует подготовки ещё одного сервера. Полная репетиция на заменяющем хосте остаётся неподтверждённой и требует отдельно одобренного одноразового хоста, плана пакетов/начальной подготовки, проверенного промежуточного извлечения архива, перенастройки учётных данных развёртывания, приватного восстановления TLS, дымовых тестов и отката. Не изменяйте действующий DNS и не направляйте production-трафик на тестовый хост.
 
-## Текущая подготовка recovery
+## Подготовка текущего восстановления
 
-Post-gzip four-file remote retrieval 20:02 UTC и сравнение 141 файла заменили наблюдение 18:36; см. [backup evidence](../backups.md). Новый [independent rehearsal](independent-recovery-rehearsal.md) объединяет exact snapshot retrieval и selective staging; local Restic round trip, Ubuntu CI и same-host isolated serving fixture прошли. Текущий off-host Mac test, IAM negative tests и full replacement-host recovery остаются открыты.
+Получение четырёх удалённых файлов после gzip в 20:02 UTC и сравнение 141 файла заменили более раннее наблюдение 18:36; см. [свидетельства резервного копирования](../backups.ru.md). Новая [независимая репетиция](independent-recovery-rehearsal.ru.md) объединяет получение точного снимка и выборочное промежуточное извлечение; её локальный цикл Restic, CI Ubuntu и изолированная выдача на том же хосте прошли. На дату исходной записи текущий off-host Mac-тест, негативные тесты IAM и полное восстановление на заменяющем хосте оставались открытыми.

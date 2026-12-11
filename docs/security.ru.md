@@ -2,107 +2,116 @@
 
 [English](security.md) · **Русский**
 
-> Перевод исходного документа; даты, технические значения и ограничения сохранены.
-
 ## Секреты
 
-Никогда не коммитить production .env, пароли DB/Redis, JWT signing private keys, SSH private keys, Selectel registry tokens, S3/Restic credentials, TLS private keys и provider/API tokens.
+Никогда не коммитьте:
 
-Docker Compose поддерживает service-scoped secrets. При file-based secret loading в Go предпочтительны mounted secret files, а не широкая экспозиция environment variables. Host-side secret files остаются чувствительными, вне repo с restrictive permissions.
+- production-файлы `.env`;
+- пароли баз данных/Redis;
+- закрытые ключи подписи JWT;
+- закрытые SSH-ключи;
+- токены registry Selectel;
+- учётные данные S3/restic;
+- закрытые TLS-ключи;
+- токены провайдеров/API.
 
-## Сетевая экспозиция
+Docker Compose поддерживает секреты в области отдельных сервисов. Когда конфигурация Go-сервиса поддерживает загрузку секретов из файлов, предпочитайте монтируемые файлы секретов широкому раскрытию переменных окружения. Файлы секретов на хосте остаются конфиденциальными и должны храниться вне репозитория с ограничительными правами.
 
-Default-deny:
+## Сетевая доступность
 
-- public: selected HTTP(S) edge Caddy/Nginx 80/443;
-- private/internal: Go ports, PostgreSQL, Redis, Kafka, Prometheus scrape endpoints;
-- local/admin only: Grafana если нет authenticated/restricted access, Kafka UI, Mailpit, Portainer при появлении.
+Запрет по умолчанию заложен в архитектуру:
 
-Не публиковать data/admin service на 0.0.0.0 просто ради удобства.
+- публично: выбранный пограничный HTTP(S)-сервер (Caddy или Nginx) на 80/443;
+- приватно/внутри: порты Go-сервисов, PostgreSQL, Redis, Kafka, endpoints сбора метрик Prometheus;
+- только локально/для администратора: Grafana, если нет аутентификации/ограничений; Kafka UI, Mailpit, Portainer, если они когда-либо будут использоваться.
+
+Не публикуйте сервис данных/администрирования на хосте через `0.0.0.0` ради удобства.
 
 ## TLS
 
-Использовать HTTP edge и renewal mechanism, проверенные на actual VPS (Caddy automatic HTTPS или Nginx с отдельным lifecycle). Не отключать TLS verify HTTPS upstream. Plain HTTP внутри restricted Docker application network предпочтительнее фиктивного HTTPS с disabled verification, если соответствует threat model.
+Используйте пограничный HTTP-сервер и механизм продления, проверенные на фактическом VPS (автоматический HTTPS Caddy или Nginx с отдельно управляемым жизненным циклом сертификатов). Никогда не отключайте проверку TLS для HTTPS upstream. Обычный HTTP внутри ограниченной сети приложений Docker предпочтительнее мнимого HTTPS с отключённой проверкой, если это соответствует модели угроз.
 
 ## CI/CD
 
-GitHub рекомендует least-privilege workflow permissions и immutable full commit SHA actions. Production secrets в protected GitHub Environment, не repo/workflow.
+GitHub рекомендует минимальные привилегии workflow и неизменяемые полные SHA коммитов для Actions. Production-секреты должны находиться в защищённом GitHub Environment, а не в репозитории или файле workflow.
 
-### Защита default branch (проверено 2026-12-10)
+### Защита ветки по умолчанию (проверено 2026-12-10)
 
-Четыре public repos имеют active rulesets Protect main для default main, проверены GitHub API после создания владельцем.
+Четыре публичных репозитория имеют активные наборы правил веток репозитория с именем `Protect main`, нацеленные на ветку по умолчанию (`main`). Детали наборов правил проверены через GitHub API после создания владельцем.
 
-| Репозиторий | Ruleset | Required check contexts (GitHub Actions) |
+| Репозиторий | Набор правил | Обязательные контексты проверок (GitHub Actions) |
 | --- | --- | --- |
 | [saypix](https://github.com/Officialsayp/saypix) | [29104623](https://github.com/Officialsayp/saypix/rules/29104623) | `test`, `verify`, `Detect UI changes for WebKit`, `Verify copy and curtain lifecycle in WebKit (Safari engine)`, `dependency-review` |
 | [zolotoy-dev-frontend](https://github.com/Officialsayp/zolotoy-dev-frontend) | [29104882](https://github.com/Officialsayp/zolotoy-dev-frontend/rules/29104882) | `verify`, `nginx-profile / nginx`, `dependency-review` |
 | [zolotoy-dev-infra](https://github.com/Officialsayp/zolotoy-dev-infra) | [29103945](https://github.com/Officialsayp/zolotoy-dev-infra/rules/29103945) | `verify`, `dependency-review` |
 | [zolotoy-dev-backend](https://github.com/Officialsayp/zolotoy-dev-backend) | [29105661](https://github.com/Officialsayp/zolotoy-dev-backend/rules/29105661) | `build`, `lint`, `test`, `security`, `dependency-review` |
 
-Общая policy:
+Общая политика:
 
-- Изменения default требуют PR, resolved review conversations, successful required checks на актуальной branch.
-- Required checks привязаны к GitHub Actions source, bypass lists пусты.
-- Default deletion/non-fast-forward блокируются.
-- Human approvals 0 для single-owner workflow. Merge/squash/rebase разрешены, обычно squash.
-- CodeQL results required: security High+ и standard Errors. Dependency Review каждый PR fail-on-severity high.
-- Production deployment, code quality, coverage/signature gates не обязательны.
+- Изменения ветки по умолчанию требуют pull request, разрешённых обсуждений review и успешных обязательных проверок состояния на актуальной ветке.
+- Обязательные проверки привязаны к GitHub Actions как источнику; списки обхода пусты.
+- Удаление ветки по умолчанию и обновления не fast-forward заблокированы.
+- Число обязательных человеческих одобрений равно нулю для действующего процесса с одним владельцем. Merge, squash и rebase разрешены; обычный способ слияния — squash.
+- Результаты CodeQL обязательны: предупреждения безопасности уровня High и выше, стандартные предупреждения уровня Errors. Dependency Review обязателен для каждого PR с fail-on-severity high.
+- Production-развёртывание, контроль качества кода, покрытия и подписей не являются обязательными проверками.
 
-Не требовать conditional workflow, который может не сообщить check для допустимого PR. Frontend path-filtered routing и post-merge deployment намеренно не required pre-merge; saypix WebKit conditional job внутри always-triggered workflow. Backend security job включает blocking High gosec и advisory reporting. Synthetic High detected/rejected: [backend #25](https://github.com/Officialsayp/zolotoy-dev-backend/pull/25). Medium review остаётся.
+Не делайте обязательным условный workflow, который может никогда не сообщить статус проверки для в остальном допустимого PR. Отфильтрованный по путям routing workflow frontend и post-merge production-развёртывание намеренно не входят в обязательные проверки до merge. Задача WebKit saypix условна внутри всегда запускающегося PR workflow. Задача backend `security` теперь включает блокирующую проверку gosec уровня High наряду с рекомендательной отчётностью. Синтетическая находка High обнаружена и отклонена; см. [backend PR #25](https://github.com/Officialsayp/zolotoy-dev-backend/pull/25). Находки Medium по-прежнему подлежат проверке.
 
-Private coordination repo вне проверенной policy: current plan не предоставляет нужные private rulesets. PR/manual review — procedural controls, не enforced protection. Не делать private public и не upgrade plan ради coverage без approval.
+Приватный координационный репозиторий остаётся за пределами этой проверенной политики: действующий тариф GitHub не предоставляет необходимые правила для приватных репозиториев. Используйте там изменения через PR и ручную проверку; это процедурные меры, а не принудительно применяемая защита. Не делайте приватный репозиторий публичным и не повышайте тариф только для заявления о полном покрытии без разрешения владельца.
 
-Это наблюдение settings, не destructive enforcement test. Проверить ordinary PR merge/main CI до end-to-end compatibility. Production deployment на следующем уместном release, не искусственно. Не тестировать force-push/delete production branches. При изменении job names/triggers согласовать required checks до merge. Emergency owner settings review/change; standing bypass отсутствует.
+Здесь зафиксированы наблюдавшиеся настройки, а не разрушительный тест их применения. Проверьте обычное слияние PR и результирующий CI ветки main до заявления о сквозной совместимости. Подтвердите production-развёртывание при следующем подходящем релизе сайта, а не посредством ненужной искусственной публикации. Не пытайтесь тестировать force-push или удаление production-веток. При изменении имён задач CI или триггеров согласуйте обязательные проверки перед слиянием, чтобы защита веток оставалась работоспособной. В аварийной ситуации владелец может проверить и изменить правила через настройки репозитория; постоянный обход не настроен.
 
-### Приёмка защиты цепочки поставки (2026-12-10)
+### Приёмка усиления защиты цепочки поставки (2026-12-10)
 
-- Четыре public repos используют full upstream SHA pins и Dependabot Actions updates. Native Node.js 24 upgrades приняты CI: [infra #10](https://github.com/Officialsayp/zolotoy-dev-infra/pull/10), [saypix #57](https://github.com/Officialsayp/saypix/pull/57), [frontend #38](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/38), [backend #25](https://github.com/Officialsayp/zolotoy-dev-backend/pull/25).
-- CodeQL/Dependency Review подтверждены PR runs/main CodeQL: [backend #26](https://github.com/Officialsayp/zolotoy-dev-backend/pull/26), [saypix #58](https://github.com/Officialsayp/saypix/pull/58), [frontend #39](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/39), [infra #9](https://github.com/Officialsayp/zolotoy-dev-infra/pull/9). Coverage Go backend, JS/TS/Python/Actions обоих сайтов, Python/Actions infra. Generated Saypix dist исключён из source scan, build verification retained. Не заявляется exhaustive coverage.
-- Owner подтвердил production Environment main-only, no tags, admin bypass disabled. Frontend заменил broad secrets inheritance четырьмя named secrets в [#40](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/40); real deploy successful. Settings после changes на тот момент owner-confirmed, не independently API retrieved.
-- Secret Protection/Push Protection enabled на backend/infra screenshots. Owner reported zero open CodeQL/Dependabot elsewhere, кроме 7 frontend Dependabot; после [#41](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/41), [#42](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/42) zero frontend alerts. Alert-list API unavailable: point-in-time owner observations, не proof of no vulnerabilities/full audit.
-- Independent npm audit выявил ws advisory с propagated miniflare/wrangler. Official Wrangler 4.172.1, Miniflare 5.20261207.1, ws 8.23.1 проверены в [isolated CI 48409316861](https://github.com/Officialsayp/zolotoy-dev-frontend/actions/runs/48409316861): zero npm audit findings, 317 unit, lint/build successful. Exact lockfile promoted [#43](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/43), 4 PR workflows pass. Только dev dependencies. Glob/minimatch overrides — compatibility debt; удалить при patched upstream, npm resolution/full CI.
-- Actual [production run 48411263104](https://github.com/Officialsayp/zolotoy-dev-frontend/actions/runs/48411263104) deploy `3137412e9c8def1104638dd387337b146e4bb4aa`: exact artifact lookup/digest/smoke 12 Markdown/llms.txt. Main [CodeQL 48411262817](https://github.com/Officialsayp/zolotoy-dev-frontend/actions/runs/48411262817) 3 language jobs PASS. Saypix REST artifact handoff/production smoke [48362766813](https://github.com/Officialsayp/saypix/actions/runs/48362766813). Bounded visibility wait, wrong identity/digest blocks deploy. SHA-256 integrity не independent signature.
-- Final ruleset GET 2026-12-10: 4 active, original checks preserved, new dependency-review bound Actions, CodeQL thresholds. Config evidence: infra #11 merged with required checks. Infra #12 фактически blocked CodeQL results after High finding TLS test client несмотря на success analysis jobs; explicit TLS1.2 minimum corrected, gate no new alerts before merge. Без suppression, threshold relaxation или deliberately introduced vulnerability.
+- Четыре публичных репозитория используют закрепление внешних Actions по полным upstream SHA коммитов и обновления Actions через Dependabot. Обновления до нативного Node.js 24 проверены и приняты через CI; см. [infra #10](https://github.com/Officialsayp/zolotoy-dev-infra/pull/10), [saypix #57](https://github.com/Officialsayp/saypix/pull/57), [frontend #38](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/38) и [backend #25](https://github.com/Officialsayp/zolotoy-dev-backend/pull/25).
+- Workflows CodeQL и Dependency Review проверены успешными запусками PR и сканированиями CodeQL на main: [backend #26](https://github.com/Officialsayp/zolotoy-dev-backend/pull/26), [saypix #58](https://github.com/Officialsayp/saypix/pull/58), [frontend #39](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/39), [infra #9](https://github.com/Officialsayp/zolotoy-dev-infra/pull/9). Покрытие CodeQL включает Go для backend; JavaScript/TypeScript, Python и Actions для обоих сайтов; Python и Actions для infra. Сгенерированный dist saypix исключён из анализа исходников CodeQL при сохранении действующей проверки сборки. Исчерпывающее покрытие уязвимостей не заявляется.
+- Владелец подтвердил, что production Environments ограничены main без разрешения тегов и с отключённым административным обходом. Frontend заменил широкое наследование секретов четырьмя именованными секретами развёртывания в [#40](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/40); фактический production-деплой прошёл. Настройки окружений после изменений подтверждены владельцем, а не независимо получены через API.
+- Secret Protection и Push Protection наблюдались включёнными на предоставленных скриншотах настроек backend и infra. Владелец сообщил об отсутствии открытых предупреждений CodeQL или Dependabot в других репозиториях на момент проверки, кроме семи предупреждений Dependabot frontend; после frontend [#41](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/41) и [#42](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/42) владелец подтвердил ноль открытых предупреждений Dependabot frontend. Доступ API к спискам предупреждений был недоступен; это наблюдения владельца в конкретный момент, а не доказательство отсутствия уязвимостей или независимый аудит настроек каждого репозитория.
+- Независимый npm audit обнаружил предупреждение ws с распространением на miniflare и wrangler. Официальные Wrangler 4.172.1, Miniflare 5.20261207.1 и ws 8.23.1 проверены в [изолированном запуске CI 48409316861](https://github.com/Officialsayp/zolotoy-dev-frontend/actions/runs/48409316861): ноль находок npm audit, 317 пройденных unit-тестов, успешные lint и build. Точный проверенный lockfile перенесён в [#43](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/43), все четыре PR workflows прошли. Изменились только записи dev-зависимостей. Прежние glob/minimatch overrides остаются долгом совместимости: удаляйте их, когда upstream поддержит исправленные версии, с проверкой разрешения зависимостей npm и полным CI.
+- Фактический [production-запуск frontend 48411263104](https://github.com/Officialsayp/zolotoy-dev-frontend/actions/runs/48411263104) развернул коммит `3137412e9c8def1104638dd387337b146e4bb4aa` после поиска точного артефакта, проверки digest и дымовых проверок, включая 12 Markdown-документов и llms.txt. [CodeQL на main 48411262817](https://github.com/Officialsayp/zolotoy-dev-frontend/actions/runs/48411262817) прошёл все три языковые задачи. Saypix проверил передачу артефакта REST и production-дымовые проверки в [запуске 48362766813](https://github.com/Officialsayp/saypix/actions/runs/48362766813). Ожидание видимости артефактов ограничено по времени; несовпадение идентичности или digest должно блокировать развёртывание. Проверки целостности SHA-256 не являются независимыми подписями.
+- Финальный GET-аудит наборов правил 2026-12-10 подтвердил все четыре активных набора правил, сохранение исходных проверок, новые проверки dependency-review, привязанные к GitHub Actions, и пороги CodeQL, указанные выше. Это свидетельства конфигурации: обычный infra PR #11 впоследствии слит со всеми обязательными проверками. Infra PR #12 фактически заблокирован обязательной проверкой результатов CodeQL после находки High в TLS-тестовом клиенте, несмотря на успешные задачи анализа; явный минимум TLS 1.2 исправил тест, после чего проверка не сообщила новых предупреждений перед merge. Подавление, ослабление порогов или намеренно введённая уязвимость не использовались.
 
-Residual: private rulesets unavailable; account MFA/credential scope отдельно. Paid security features не потребовались. Revisit alerts/coverage при dependencies/modules/workflows/visibility change.
+Остаточная область: правила приватных репозиториев недоступны на текущем тарифе. Аудит MFA аккаунтов и области действия учётных данных — отдельные пункты дорожной карты. Платные функции безопасности не потребовались. Повторно рассматривайте триаж предупреждений и покрытие сканирования при изменении зависимостей, модулей, workflows или видимости репозитория.
 
 ## Безопасность VPS
 
-[C1 evidence](runbooks/vps-security-hardening.ru.md), [C2 default reject](runbooks/nginx-default-reject.ru.md). C2 installed/accepted 2026-12-10.
+См. [свидетельства усиления безопасности VPS C1](runbooks/vps-security-hardening.ru.md) и [инструкцию явного отклонения по умолчанию C2](runbooks/nginx-default-reject.ru.md). C2 установлен и принят на действующем VPS по состоянию на 2026-12-10.
 
-### C3 — production HTTPS security response headers (2026-12-10)
+### C3 — заголовки безопасности ответов production HTTPS (2026-12-10)
 
-Exact Nginx profile [frontend #44](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/44), head `66188a862f43a19e0a8f058dd96121be2e621b13`, установлен **после всех PR workflows и required CodeQL results**, до owner merge согласно deployment runbook. Обычный content deploy не устанавливает эти files.
+Точный проверенный профиль Nginx из [frontend PR #44](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/44), head `66188a862f43a19e0a8f058dd96121be2e621b13`, установлен на VPS **после прохождения всех PR workflows и обязательной проверки результатов CodeQL**, до слияния владельцем, как требует инструкция развёртывания frontend. Обычное развёртывание контента не устанавливает эти файлы.
 
 - X-Content-Type-Options: nosniff
 - X-Frame-Options: DENY
 - Referrer-Policy: strict-origin-when-cross-origin
 - Permissions-Policy: camera=(), microphone=(), geolocation=()
 
-Existing headers-more singleton values server scope; redundant 416-only njs nosniff удалён. Scope zolotoy.dev HTTPS routing, demo/MSW, operational endpoints, errors, redirects. На C3 CSP/HSTS/CORS/HTTP wrapper не изменены. Retired staging остаётся retired; Worker/Caddy reference fixtures.
+Существующий модуль headers-more устанавливает единственные значения заголовков в области server; избыточное присваивание nosniff в njs только для 416 удалено. Область — профиль маршрутизации HTTPS zolotoy.dev, включая demo/MSW, эксплуатационные endpoints, ошибки и перенаправления. CSP, HSTS, CORS и HTTP-обёртка не изменены. Выведенный из эксплуатации staging-хост остаётся выведенным; Worker/Caddy — эталонные тестовые фикстуры маршрутизации.
 
-Exact candidate passed isolated Nginx (200, 206, 304, 307, 308, 400, 404, 405, 416, synthetic503), full Worker/Caddy E2E, Dependency Review, Nginx CI, CodeQL. Live wrapper candidate nginx -t до двух atomic replacements и graceful reload. Root-only backup/independent five-minute rollback до acceptance. Live comparison 165/165 match кроме intended headers; 80 exact singleton (200,206,304,307,308,404,405,416). 14 C2 negative повторно PASS. New SSH: 9 public zolotoy.dev HTTPS header checks, 3 other hosts HTTPS, 6 raw TLS HEAD no-body. TLS verify/HTTP2 preserved, both pointers unchanged, zero failed units; rollback timer cancelled. VPS/Nginx restart отсутствует.
+Точный кандидат прошёл изолированные тесты Nginx (включая 200, 206, 304, 307, 308, 400, 404, 405, 416 и синтетический 503), полный E2E Worker/Caddy, Dependency Review, CI Nginx и CodeQL. Кандидат действующей обёртки прошёл nginx -t до атомарной замены двух файлов и одного плавного reload. Резервная копия только для root и независимый пятиминутный откат сохранялись до приёмки. Сравнение действующих ответов: 165/165 совпали, кроме предполагаемых изменений заголовков; 80 ответов точно соответствовали политике единственных заголовков безопасности (статусы 200, 206, 304, 307, 308, 404, 405, 416). Все 14 негативных тестов C2 повторно прошли. Новое SSH-подключение подтвердило девять публичных проверок HTTPS-заголовков zolotoy.dev, три других публичных HTTPS-проверки известных хостов и шесть необработанных TLS HEAD-проверок без тела. Проверка TLS оставалась включённой, HTTP/2 сохранён, оба указателя production-релизов неизменны, неуспешных unit-файлов нет; таймер отката отменён после приёмки. Перезапуска VPS или Nginx не было.
 
-Installed SHA-256:
+Установленные SHA-256:
 
-- /etc/nginx/zolotoy-routes.conf: `f05034ad6930000a9cfbd0d7371100e85f8bdcb36d9f153c89536933d494c896`
-- /etc/nginx/zolotoy-routes.js: `7f5bb8a5ff368bb36791bf382c46323151e5cc81263f148721ed52c0864bd80f`
+- `/etc/nginx/zolotoy-routes.conf`:
+  `f05034ad6930000a9cfbd0d7371100e85f8bdcb36d9f153c89536933d494c896`
+- `/etc/nginx/zolotoy-routes.js`:
+  `7f5bb8a5ff368bb36791bf382c46323151e5cc81263f148721ed52c0864bd80f`
 
-Frontend #44 merged/ordinary deploy verified. Later #46/#47 superseded C3 hashes CSP/HSTS/gzip; current drift/operational acceptance. C1 owner gates [C1 evidence](runbooks/vps-security-hardening.ru.md). Maintenance sudo/timer removed, fresh unprivileged denied. Profile/C2 wrapper protected by new [verified offsite Recovery Set](backups.ru.md).
+Frontend #44 впоследствии слит, обычное production-развёртывание проверено. Более поздние #46 и #47 заменили исторические хеши маршрутизации только C3 принятыми изменениями CSP/HSTS и gzip; см. текущий манифест дрейфа и индекс эксплуатационной приёмки. Остаточные этапы C1 для владельца сохраняются в [свидетельствах C1](runbooks/vps-security-hardening.ru.md). Правило/таймер sudo обслуживания удалены, новое непривилегированное подключение подтвердило отказ sudo. Обновлённый профиль и обёртка C2 защищены новым [проверенным удалённым Recovery Set](backups.ru.md).
 
-## Граница application security
+## Граница безопасности приложения
 
-Infra не заменяет application controls:
+Инфраструктура не заменяет меры приложения:
 
-- Auth владеет cookie/JWT/CSRF/session security.
-- Сервисы — authorization/input validation.
-- Reverse proxy не authority business RBAC.
-- Frontend route guards не backend authorization.
+- Auth отвечает за безопасность cookie/JWT/CSRF/сессий;
+- сервисы отвечают за авторизацию и валидацию входных данных;
+- обратный HTTP-прокси не является источником истины для бизнес-RBAC;
+- ограничения маршрутов frontend не являются авторизацией backend.
 
-## E2 — CSP/HSTS acceptance (2026-12-10)
+## E2 — приёмка CSP/HSTS (2026-12-10)
 
-C3-only header configuration superseded E2. Оба ordinary production deploy after SSH hardening PASS. [Live E2/drift](runbooks/e2-security-drift.ru.md): rollback-ready rollout, exact observed baseline, remaining gates.
+Прежняя конфигурация заголовков только C3 заменена развёрнутой политикой E2. Оба сайта прошли обычные production-развёртывания после усиления защиты SSH. См. [инструкцию действующего E2 и дрейфа](runbooks/e2-security-drift.ru.md) для внедрения с готовым откатом, точного наблюдавшегося базового состояния и оставшихся этапов.
 
-## E4 — account/credential scope audit (2026-12-10)
+## E4 — аудит аккаунтов и области действия учётных данных (2026-12-10)
 
-Cloudflare 2FA, обе exact production Environment branch policies/non-bypass, restricted HetrixTools operations, Gateway managed SSH identity/no-sudo verified. Account recovery factors, full token/session inventories, Selectel effective IAM требуют owner verification. [Account and backup access](runbooks/account-and-backup-access.ru.md).
+Проверены 2FA Cloudflare, обе точные политики веток production Environment и настройки отсутствия обхода, ограниченные операции API HetrixTools и управляемая SSH-идентичность Gateway/состояние без sudo. Факторы восстановления аккаунтов, полные инвентари токенов/сессий и эффективные права IAM Selectel всё ещё требуют проверки владельца. См. [проверку доступа к аккаунтам и резервным копиям](runbooks/account-and-backup-access.ru.md).
