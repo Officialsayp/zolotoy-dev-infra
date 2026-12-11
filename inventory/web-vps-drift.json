@@ -1,17 +1,17 @@
 {
   "schema": 1,
-  "observed_utc": "2026-12-10",
+  "observed_utc": "2026-12-11",
   "files": [
     {
       "path": "/etc/nginx/nginx.conf",
-      "sha256": "fa6375127beaaa1f1cf11d53155b1f87028c855f8f01e9fe0a039b5136415608",
+      "sha256": "0641fc8016d5cce900235b2113ec8c8d1272fb4480fc1218ecddebc870643754",
       "uid": 0,
       "gid": 0,
       "mode": "0644"
     },
     {
       "path": "/etc/nginx/zolotoy-routes.conf",
-      "sha256": "1e9a7e0869cc164811487272ae46760a17023bc95f73828cfbb9245904ea60df",
+      "sha256": "5521ac283c57faad5b398f9ba6d44308be191c3d890df1992b32011c0ce81b91",
       "uid": 0,
       "gid": 0,
       "mode": "0644"

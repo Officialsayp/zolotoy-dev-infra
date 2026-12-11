@@ -6,7 +6,80 @@ on the two content sites and the Saypix technical origin; the HTTPS www
 redirect carries HSTS. Four HTTPS hosts send HSTS max-age=300. No
 includeSubDomains/preload change or HTTP/ACME header was introduced.
 
-## Acceptance and safeguards
+## Controlled production renewal and HSTS stage 1 — 2026-12-11 UTC / 2026-12-12 MSK
+
+The owner authorized a one-time production renewal in place of waiting
+for autonomous issuance as the current D3 acceptance gate. The host
+already had a successful certbot.service exit at 22:26:14 UTC, with
+certbot.timer active/enabled, four valid old certificates and a passing
+nginx -t. The daily backup and latest full Restic check had successful
+exits. The exact six-line deploy hook matched the reviewed version.
+
+A first non-interactive forced renewal stopped at the command timeout:
+the Certbot log showed a 443.085-second random sleep, exceeding the
+180-second job budget; no issuance was observed. After confirming no
+Certbot process remained, unchanged serials and reachable ACME directory,
+the controlled retry used the installed Certbot 4.0.0 option
+`--no-random-sleep-on-renew` only for this invocation. Each exact active
+lineage was renewed separately with `certbot renew --cert-name`,
+`--force-renewal` and `--non-interactive`. The process stopped on
+any unexpected result. All four succeeded:
+
+| HTTPS hostname | New serial (public certificate) | Expires UTC, 2027-03-11 | Nginx reload UTC, 2026-12-11 |
+| --- | --- | --- | --- |
+| zolotoy.dev | 06CFE70887D3093369031F1BB2B544E7561C | 21:33:55 | 22:32:28 |
+| maxzolotoy.com | 06E36041DD26BEFD72A96D0E14C6DB141DD7 | 21:34:06 | 22:32:39 |
+| www.maxzolotoy.com | 05F0F8E6426AF9D4F2F862CA74B6B6FC2AA2 | 21:34:15 | 22:32:49 |
+| origin.maxzolotoy.com | 050CFF38F5640B3E5E4CA0D9C4D3B45A13A1 | 21:34:25 | 22:32:58 |
+
+The served serial matched the local lineage with trusted TLS and
+hostname verification after each issuance. All four names retained
+their expected 200/302/308/302 status after each renewal. Certbot
+reported hook stderr because Nginx writes its successful syntax-check
+messages there; journal Reloaded entries and the served new serials
+confirmed success, not a hook failure. No manual replacement of
+symlinks, persistent renewal-configuration change, timer change or
+repeated issuance. The original archive certificates, chains and
+matching private keys were verified in place. The temporary root-only
+TLS rollback copy was removed after success; no actual keys or private
+archive contents were published. The next normal timer run was scheduled
+for Dec 12 04:50:35 UTC. D3 is accepted only in the agreed controlled
+scope; future naturally scheduled issuance remains unobserved.
+
+At approximately Dec 11 22:35:40 UTC the two existing deployment locks
+were held, initial file digests matched, root-only original and candidate
+copies were saved, and an independent four-minute timed rollback was
+armed. Exactly three occurrences in /etc/nginx/nginx.conf and one in
+/etc/nginx/zolotoy-routes.conf changed from max-age=300 to max-age=604800.
+Both files passed nginx -t and graceful reload. 32 before/after GET
+probes (24 verified HTTPS, eight HTTP including non-existent ACME
+challenge paths) matched response statuses, SHA-256 body digests and
+selected non-HSTS headers. Every HTTPS probe had exactly one
+max-age=604800 header and every HTTP probe had none. The timed rollback
+was cancelled only after acceptance. The protected original Nginx
+configuration remains available for rollback. Browser-cached HSTS
+cannot be immediately revoked for clients that cannot reconnect.
+
+The temporary sudo rule and its persistent expiry units were removed
+at approximately 22:37 UTC, and a fresh unprivileged Gateway session
+confirmed sudo denied. All 11 drift manifest paths were rehashed and
+ownership/mode compared at 22:38:26 UTC. Only the two authorized Nginx
+digests changed. All nine HetrixTools monitors were subsequently UP.
+Source synchronization is tracked by [Saypix #66](https://github.com/Officialsayp/saypix/pull/66)
+and [frontend #53](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/53);
+the frontend candidate reference exactly matched the live routing
+file's Git blob. Merge only with passing required CI. No DNS, S3,
+backup schedule, service package, application or CSP change. The next
+routine backup is not yet evidence of these updated files.
+
+Stage 1 remains under observation until no earlier than Dec 18
+22:35:40 UTC / Dec 19 01:35:40 MSK. Review monitor incidents, TLS,
+backup/check, drift and source-sync acceptance before a separately
+approved transition to max-age=2592000, then observe 30 days before
+max-age=31536000. No includeSubDomains/preload. Do not force further
+certificate issuance. See the [acceptance index](operational-acceptance.md).
+
+## Historical acceptance and safeguards — 2026-12-10
 
 - Saypix Chrome/WebKit positive and negative CSP checks passed; its exact
   production release was confirmed through the active symlink and smoke run.
@@ -52,7 +125,7 @@ then update the manifest only from actual accepted live evidence. Do not
 regenerate it merely to suppress unexpected drift. The manifest contains
 no complete host wrapper, private key, credentials or recovery archive.
 
-## Remaining operational gates
+## Historical remaining operational gates — 2026-12-10 (superseded by current index)
 
 HSTS 300 seconds is deliberate for initial observation. Review monitoring,
 browser behavior, TLS renewal and all relevant subdomains before any longer

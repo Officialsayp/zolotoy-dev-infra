@@ -7,7 +7,7 @@ domain-specific source of truth; historical runbooks remain evidence, not
 commands to replay. It is not a continuous health claim or security audit
 certificate. Check the actual state before any new operational change.
 
-**Current disposition (2026-12-12 MSK, owner scope decision).** The
+**Current disposition (2026-12-12 MSK, controlled TLS renewal and HSTS stage 1).** The
 [provider and host recheck](operational-provider-recheck-2026-12-11.md)
 contains dated evidence from the owner-authorized console and host review.
 [SSH source assessment](vps-security-hardening.md#c1--ssh-source-restriction-assessment-2026-12-11-msk)
@@ -64,25 +64,35 @@ do not replay accepted checks as unfinished work.
   operators, or a materially increased recovery impact. No changes to
   the bucket, keys, retention or scheduled jobs. See [backups](../backups.md)
   and [access review](account-and-backup-access.md).
-- **D3:** four active lineages and successful Certbot dry-run, existing
-  renewal timer and reload hook; actual unattended issuance still pending.
-  Legacy lego timer disabled. See [Certbot recovery](certbot-systemd-recovery.md).
+- **D3:** accepted in the owner-approved controlled scope. All four
+  production Certbot lineages successfully force-renewed on Dec 11 UTC /
+  Dec 12 MSK, public serials matched the new local certificates and the
+  existing deploy hook reloaded Nginx after each issuance. All four
+  certificates expire Mar 11, 2027 UTC. certbot.timer remains active and
+  enabled; a scheduled run exited successfully before the manual test.
+  This is not a witnessed autonomous issuance. Retain the normal timer
+  and observe the next natural renewal; do not force another issuance.
+  Legacy lego timer remains disabled. See [renewal evidence](e2-security-drift.md).
 - **E1:** accepted for both domains. Both parent DS records match the KSK;
   authoritative DNSKEY/RRSIG and validating Cloudflare/Google AD for A/MX
   were verified. HTTPS with TLS verification passed on all four names.
   Cloudflare API recheck on 2026-12-12 MSK returned active for both zones'
   DNSSEC. Do not re-enable or recreate records. See [provider evidence](operational-provider-recheck-2026-12-11.md).
-- **E2:** CSP enforced, four HTTPS hosts HSTS max-age=300. Browser and
-  live checks passed; no includeSubDomains/preload. Long max-age deferred.
-  See [E2 drift](e2-security-drift.md).
+- **E2:** CSP preserved. Stage 1 HSTS max-age=604800 deployed on all four
+  HTTPS hosts at approximately 22:35:40 UTC Dec 11 / 01:35:40 MSK Dec 12.
+  Exactly four header substitutions in two Nginx files; 32 before/after
+  HTTP(S) probes matched status, body digest and other selected headers.
+  No includeSubDomains/preload or HTTP/ACME HSTS. Seven-day observation
+  before any further increase. See [E2 evidence](e2-security-drift.md).
 - **E3:** resource observation showed no evidence requiring swap, tariff
   increase or extra services. Review if OOM, storage or pressure changes.
 - **E4:** partial account/scope verification only. On 2026-12-11 the owner
   excluded the account-password, MFA and account-recovery review from the
   remaining work; not verified or passed. Historical SSH key identification
   remains a C1 owner decision; additional Selectel S3 IAM hardening is deferred under D2.
-- **F1:** reviewed 11-file read-only drift baseline matches; not exhaustive
-  IaC. See [manifest](../../inventory/web-vps-drift.json).
+- **F1:** all 11 allowlisted live digests and metadata rechecked after stage 1
+  and temporary sudo revocation; two authorized HSTS digests updated.
+  Not exhaustive IaC. See [manifest](../../inventory/web-vps-drift.json).
 - **F2:** dual-site Ansible bootstrap and idempotence in disposable Ubuntu
   CI, protected real archive inventory, selective payload tools, real
   local Restic fixture round trip, nine new tests and isolated Nginx
@@ -122,23 +132,24 @@ do not replay accepted checks as unfinished work.
 
 ## Next gates — current decision order
 
-1. **D3:** observe actual scheduled Certbot issuance, public certificate
-   dates and reload evidence. Reuse the read-only Dec 12 MSK baseline:
-   all four certificates issued Oct 30, 2026, expire Jan 28, 2027, timer
-   active and last observed service exit successful. The baseline does
-   not prove renewal. Inspect certbot.service, certbot.timer and the
-   actual public certificate chain, not the disabled legacy
-   zolotoy-dev-certificate.service/timer. No forced issuance.
-2. **E2:** retain HSTS max-age=300 until D3 passes; then review a
-   proportionate staged increase with a rollback plan. No includeSubDomains
-   or preload assumed. Do not change HSTS while D3 is pending.
+1. **E2:** observe the seven-day HSTS stage 1 window until no earlier
+   than Dec 18 22:35:40 UTC / Dec 19 01:35:40 MSK. Review monitor incidents,
+   public TLS and exact HSTS headers, scheduled backup/check, baseline
+   drift and the source-sync CI results. If healthy and approved, use
+   the same guarded two-lock transaction for max-age=2592000 (30 days),
+   observe 30 days, then consider max-age=31536000 (365 days).
+   No includeSubDomains or preload. A configuration rollback cannot
+   immediately clear HSTS cached by clients that cannot connect.
+2. **D3 ongoing operation:** retain certbot.timer and the deploy hook;
+   observe the next natural unattended issuance when due. The controlled
+   production test satisfies the agreed D3 scope but not this future
+   observation. Do not force additional issuance to manufacture evidence.
 3. Final operational acceptance and periodic evidence-based maintenance.
-   E1 and D1 are accepted; C1 is accepted in the existing access design.
+   E1 and D1 are accepted; C1 is accepted in the current access design.
    D2 additional IAM hardening is owner-deferred, and F3 retention is the
    non-destructive disposition. E4 and an additional replacement VPS
    rehearsal are excluded by owner decision, not passed. A recoverable
-   single host is not HA. Record the remaining risks, not an unconditional
-   guarantee of security or availability.
+   single host is not HA. Record the remaining risks.
 
 
 No new paid resource, backend deployment, production configuration or
