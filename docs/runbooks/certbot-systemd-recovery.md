@@ -1,5 +1,7 @@
 # Certbot and systemd recovery — offline evidence and approval gates
 
+**Current D3 status (2026-12-12 MSK):** all four production certificates were renewed in the owner's approved controlled test, deploy hook reload and public serial matching passed. Natural unattended issuance remains a future observation; do not force another issuance. See [dated renewal evidence](e2-security-drift.md). The following initial static-review findings remain historical.
+
 Status (2026-10-31): **synthetic CI tests and operator-confirmed real-backup
 static inspection passed** for the bounded Certbot/systemd evidence checks.
 The owner ran the read-only inspector on the live VPS against the protected
