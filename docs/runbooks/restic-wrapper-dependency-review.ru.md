@@ -1,85 +1,83 @@
-# Проверка зависимостей Restic backup wrapper — защищённые offline-доказательства
+# Проверка зависимостей обёрток резервного копирования Restic — защищённые офлайн-свидетельства
 
 [English](restic-wrapper-dependency-review.md) · **Русский**
 
-> Перевод исходного документа; даты, технические значения и ограничения сохранены.
-
-Статус (2026-10-31): **read-only static inspector, synthetic CI и owner-confirmed audit реального защищённого Selectel archive**. Узкая проверка metadata PASS. Tool не запускал wrapper scripts, Restic commands, production services. Не replacement-VPS rehearsal.
+Статус (2026-10-31): **статический инспектор только для чтения, синтетические CI-тесты и подтверждённый оператором аудит реального защищённого архива Selectel**. Проверка прошла в узкой области метаданных файлов. Этот инструмент не выполнял скрипты обёрток, команды Restic или production-сервисы. Это не репетиция восстановления на заменяющем VPS.
 
 ## Подтверждённый контекст
 
-Original Selectel VPS обслуживает сайты Nginx и имеет protected four-file Recovery Set. Owner подтвердил SHA-256/size, isolated restore encrypted Restic и narrow static Certbot/systemd inspection.
+На исходном Selectel VPS production-сайты обслуживаются Nginx и существует защищённый четырёхфайловый Recovery Set. Владелец подтвердил SHA-256 и размер набора восстановления, выполнил изолированное восстановление из зашифрованного хранилища Restic и прошёл узкую статическую проверку Certbot/systemd реального архива.
 
-Три candidate script paths известны; inspector всё ещё проверяет archived owner/mode:
+Три предполагаемых пути скриптов в Recovery Set известны; новый инспектор всё ещё должен проверить владельца и режим каждого архивного файла:
 
 - /usr/local/sbin/maxzolotoy-offsite-backup
 - /usr/local/sbin/maxzolotoy-restic-check
 - /usr/local/sbin/site-recovery.py
 
-Archived restic-check unit byte-for-byte match live, прямо invokes /usr/local/sbin/maxzolotoy-restic-check. Определяет executable, **не contents/runtime effects**. Restic env path /root/.config/restic/maxzolotoy.env. Independent off-host access к secrets на этом checkpoint не доказан.
+Архивный unit systemd restic-check побайтово совпал с действующим; он непосредственно вызывает /usr/local/sbin/maxzolotoy-restic-check. Это идентифицирует исполняемый файл, **а не его содержимое или эффекты выполнения**. Ранее установленный путь окружения Restic — /root/.config/restic/maxzolotoy.env. Независимый доступ к этим секретам вне исходного хоста на тот момент ещё не доказан.
 
-## Read-only command
+## Команда только для чтения
 
-Из checkout exact operator-reviewed full commit на protected host с legitimate read access:
+Из рабочей копии, закреплённой на полном SHA коммита, проверенном оператором, на защищённом хосте с правомерным доступом для чтения Recovery Set:
 
     python3 -B scripts/review_backup_wrappers.py \
       /var/backups/site-recovery/20261030T211925.555690Z
 
-Tool проверяет archive SHA-256/safe paths/types metadata-only, читает только три exact allowlisted script members, максимум 256 KiB каждый, в memory. Fixed-key JSON: presence, root ownership, group/world-write restrictions, executable bit, interpreter category, **lexical Boolean indicators** возможных references Restic/recovery wrapper/credential variable names/backup/check/locking/destructive operations.
+Инструмент проверяет SHA-256 архива восстановления и безопасность путей/типов элементов в режиме только метаданных, затем читает в память только три точных разрешённых элемента-скрипта, каждый ограничен 256 KiB. Он формирует JSON-отчёт с фиксированными ключами, отражающими наличие файла, владение root, ограничения записи для группы/прочих, бит исполнения, категорию интерпретатора и **лексические булевы индикаторы** возможных ссылок на Restic, обёртку восстановления, имена переменных учётных данных, операции копирования/проверки, блокировки и разрушительные операции.
 
-Не выводит script contents, arbitrary source paths, args, private values, credentials, S3 locations. Не читает Restic env contents. Не запускает Restic/systemctl/scripts/shells/ACME/network; не выполняет staging/install/migration/secret recovery/backup writes.
+Он никогда не выводит содержимое скриптов, произвольные исходные пути, аргументы команд, приватные значения, учётные данные или расположения S3. Он никогда не читает содержимое файла окружения Restic. Он не запускает Restic, systemctl, скрипты, оболочки, ACME или сетевые операции и не может выполнять промежуточное извлечение, установку, миграцию, восстановление секретов или запись резервных копий.
 
-Indicators **не parser, call graph или behavioral proof**. Match может быть в unreachable code/string; indirect/dynamic dependencies могут быть пропущены. true wrapper_file_metadata_checks_pass — только три archived identities/permissions/bounded readability. НЕ доказательство restore.
+Индикаторы **не являются парсером, графом вызовов или доказательством поведения**. Совпадение может находиться в недостижимом коде или строке; косвенные/динамические зависимости могут быть пропущены. Истинное значение wrapper_file_metadata_checks_pass означает только прохождение проверок идентичности трёх архивных файлов, прав и ограниченной читаемости. Оно НЕ означает, что резервную копию можно восстановить.
 
-Каждый report явно:
+Каждый отчёт явно устанавливает:
 - wrapper_behavior_or_runtime_verified = false
 - separate_off_host_s3_and_restic_credentials_verified = false
 - safe_to_run_or_restore_without_manual_review = false
 
-## Real protected archive — owner result (2026-10-31)
+## Реальный защищённый архив — результат по сообщению оператора (2026-10-31)
 
-Owner run review_backup_wrappers.py Recovery Set `20261030T211925.555690Z`, CI-passing commit `adff16c4640708df3d6681082c9a7c4462193a4d`. Read-only:
+Владелец запустил `review_backup_wrappers.py` для Recovery Set `20261030T211925.555690Z` из прошедшего CI коммита `adff16c4640708df3d6681082c9a7c4462193a4d`. Наблюдавшийся вывод только для чтения:
 
-- archive_sha256_and_structure: pass-metadata-only
-- wrapper_file_metadata_checks_pass: true
-- Все **три** regular/readable/executable/root-owned, no group/world write; interpreters offsite_backup=posix-shell, restic_check=posix-shell, site_recovery=python3.
-- Оба shell wrappers лексически mention site-recovery.py; check wrapper — check. Python script — Restic, env filename, locking, snapshot/check, deletion/rotation tokens. **Текстовые индикаторы**, не verified commands/call graph.
-- restic_credential_env_file_in_archive: false. Known env не packaged as regular file. Возможно намеренное secret exclusion; не интерпретировать как missing/failed backup без separate custody evidence.
-- wrapper_behavior_or_runtime_verified: false, separate_off_host_s3_and_restic_credentials_verified: false, safe_to_run_or_restore_without_manual_review: false; exit0.
+- `archive_sha256_and_structure: pass-metadata-only`
+- `wrapper_file_metadata_checks_pass: true`
+- Все **три** разрешённых элемента-скрипта являются обычными, читаемыми, исполняемыми файлами, принадлежат root и недоступны для записи группе/прочим. Интерпретаторы: `offsite_backup=posix-shell`, `restic_check=posix-shell`, `site_recovery=python3`.
+- Обе shell-обёртки лексически упоминают `site-recovery.py`. Обёртка проверки также лексически упоминает операцию проверки. Python-скрипт лексически упоминает Restic, имя файла окружения Restic, блокировки, операции снимков/проверки и токены, относящиеся к удалению/ротации. Это **только текстовые индикаторы**, а не проверенные команды или граф вызовов.
+- `restic_credential_env_file_in_archive: false`. Известный путь окружения Restic **не упакован как обычный файл** в этом Recovery Set. Это может быть намеренной политикой исключения секретов. Это НЕЛЬЗЯ интерпретировать как отсутствие/сбой резервной копии без отдельных свидетельств хранения секретов.
+- `wrapper_behavior_or_runtime_verified: false`, `separate_off_host_s3_and_restic_credentials_verified: false`, `safe_to_run_or_restore_without_manual_review: false`; код выхода 0.
 
-**Критический independent-recovery gap на данном этапе:** snapshot retrievable **с original server existing credentials**, не независимая среда. Полная потеря сервера убирает доступ к password/key только в /root. До clean-host доказать независимое безопасное recovery обоих наборов credentials без commit/print.
+**Критический пробел независимого восстановления:** оператор продемонстрировал доступность зашифрованного удалённого снимка **с исходного сервера с использованием его существующих учётных данных**, а не независимо из другой среды. Полная потеря сервера также устраняет доступ к любому паролю Restic или S3-ключу, хранящемуся исключительно под /root. До репетиции чистого хоста установите, что оба независимых набора учётных данных безопасно восстанавливаются без их коммита или вывода.
 
-**Следующее безопасное evidence — operator test complete:** live files проверены без secrets/digests output. /root/.config/restic/maxzolotoy.env regular/root/no group/other permissions, restic resolves. Три live wrapper regular, SHA-256 **match archived copies**. Read-only exit0, SSH stayed open. Byte correspondence, **не logic safety, independent custody или clean-host recovery**.
+**Следующее безопасное свидетельство — тест оператора завершён:** оператор проверил действующие файлы без отображения секретов или digest. Файл окружения `/root/.config/restic/maxzolotoy.env` существует как обычный файл, принадлежит root и не имеет прав группы/прочих. Исполняемый файл `restic` разрешается на исходном VPS. Все три действующих скрипта обёрток — обычные файлы, SHA-256 которых **совпадают с соответствующими архивными копиями**. Проверка только для чтения вернула код выхода `0`, SSH остался открытым. Это устанавливает побайтовое соответствие, **но не** безопасность логики скриптов, независимое хранение учётных данных или восстановление чистого хоста.
 
-**Следующий gate — independent credential custody:** отдельно проверить repository location, matching password, endpoint/bucket и valid S3 keys на user-controlled device/secure password manager даже при permanent VPS loss. Только custody/access, без env print, chat, GitHub или private upload. Recovery Set не заменяет secret custody.
+**Следующий этап — независимое хранение учётных данных:** отдельно проверьте, что местоположение репозитория Restic, совпадающий пароль расшифрования, endpoint/bucket S3 и действительные учётные данные доступа S3 можно восстановить на устройстве под контролем пользователя или из защищённого менеджера паролей, даже если исходный Selectel VPS навсегда недоступен. Проверяйте только независимое хранение/доступ: никогда не выводите действующие значения окружения, не вставляйте учётные данные в чат, не экспортируйте их в GitHub и не выгружайте приватные файлы. Recovery Set не заменяет эту отдельную проверку хранения секретов.
 
-## Off-host credential recovery отдельно
+## Восстановление учётных данных вне хоста должно быть доказано отдельно
 
-Surviving source VPS loss: matching Restic password, S3 credentials, bucket/endpoint/region, recovery-scoped least-privilege IAM, protected provision нового root-only credential file. 0600 на original VPS доказывает local controls only.
+Пережить потерю исходного VPS можно при независимом доступе к совпадающему паролю репозитория Restic, учётным данным S3, правильным bucket/endpoint/региону, политике IAM минимальных привилегий для восстановления и защищённому способу подготовки нового файла учётных данных только для root. Наличие файла учётных данных с правами 0600 на исходном VPS доказывает только локальные меры доступа.
 
-НИКОГДА commit/upload/print/paste plaintext credentials/private keys в GitHub, Actions artifacts, public logs/report. Compromised source VPS может требовать rotation credentials/certs.
+НИКОГДА не коммитьте, не выгружайте, не выводите, не вставляйте и не помещайте незашифрованные учётные данные/закрытые ключи в GitHub, Actions-артефакт, публичный журнал или этот отчёт. Компрометация исходного VPS может потребовать ротации учётных данных и сертификатов.
 
-## Источник пароля установлен — read-only evidence (2026-10-31)
+## Источник пароля идентифицирован — свидетельства оператора только для чтения (2026-10-31)
 
-Owner **names-only** inspection protected /root/.config/restic/maxzolotoy.env:
+Владелец выполнил проверку **только имён** существующего защищённого файла `/root/.config/restic/maxzolotoy.env` на исходном Selectel VPS:
 
-- regular, root-owned, no group/other bits.
-- non-empty RESTIC_PASSWORD assignment exists.
-- RESTIC_PASSWORD_FILE/RESTIC_PASSWORD_COMMAND не обнаружены limited inspector.
-- Value не printed/recorded.
-- Owner separately retains S3 keys, independent custody/usability not tested.
+- Локальный файл обычный, принадлежит root, без битов прав группы/прочих.
+- В файле существует непустое присваивание `RESTIC_PASSWORD`.
+- Ограниченный инспектор не обнаружил присваивания `RESTIC_PASSWORD_FILE` или `RESTIC_PASSWORD_COMMAND`.
+- Значение **не** выводилось и не записывалось.
+- Оператор отдельно сообщил, что уже хранит ключи доступа S3. Независимое хранение и пригодность этих ключей не проверялись.
 
-Это configured local password source, **не** хранение outside lost-VPS failure domain. Restic encrypts independently от S3 auth: keys не decrypt сами. Сохранять existing password; не generate/rotate ради review.
+Это устанавливает локально настроенный источник пароля Restic, **но не** хранение того же пароля расшифрования где-либо вне области отказа при потере VPS. Restic шифрует репозиторий независимо от аутентификации транспорта S3: одни лишь ключи S3 не могут расшифровать его содержимое. Сохраняйте **существующий** пароль; не генерируйте и не ротируйте его только ради завершения этой проверки.
 
-Next gate: owner-controlled end-to-end encrypted transfer **только Restic password** в independent protected vault/escrow, подтвердить доступ со второго device. Plaintext/full env/secret terminal output не в PR/chat/scripts/CI. Не echo/tracing/CLI args. Не отмечать independent recovery verified раньше.
+Следующий этап — контролируемая владельцем передача со сквозным шифрованием **только пароля Restic** в независимый защищённый менеджер паролей или эквивалентное защищённое хранилище, затем подтверждение доступности со второго устройства. Незашифрованный пароль, полный файл .env или терминальный вывод с секретами нельзя помещать в PR, чат, скрипты или CI. Избегайте вывода учётных данных через echo, трассировку оболочки или аргументы командной строки. Не отмечайте независимое восстановление учётных данных проверенным до успеха этого этапа.
 
-[Independent macOS S3 access](independent-macos-restic-restore.ru.md) даёт no-lock/no-cache read-only test с independent credentials. Owner reported saved password на Mac; cross-host test ещё не прошёл на данном историческом checkpoint.
+[Инструкция независимого доступа к снимку S3 с macOS](independent-macos-restic-restore.ru.md) предоставляет тест только для чтения без блокировок/кеша (no-lock/no-cache) с независимо введёнными учётными данными. Владелец сообщил о безопасном сохранении существующего пароля Restic на Mac, но на данной исторической контрольной точке ещё не был пройден тест доступа с другого хоста.
 
 ## Оставшиеся отдельно согласуемые этапы
 
-1. Owner запускает read-only inspector на genuine set, предоставляет только redacted JSON.
-2. Actual contents трёх wrappers/helpers/env loading/runtime binaries/locks/network/errors/retention/delete-prune review privately.
-3. Independent credentials, **read-only** discovery и protected isolated restore без source VPS.
-4. После separate approval: new-host backup writes, TLS restore/renewal, timers, sites/deploy, DNS cutover/rollback. Не prune/forget и не менять original VPS в offline review.
+1. Владелец запускает новый инспектор только для чтения на подлинном Recovery Set и предоставляет только JSON с удалёнными чувствительными данными.
+2. Фактическое содержимое всех трёх скриптов копирования, вызываемые помощники, логика загрузки окружения, исполняемые файлы runtime, блокировки, сетевой доступ, обработка ошибок, хранение и поведение delete/prune проверяются приватно.
+3. Независимо восстановить учётные данные S3/Restic, затем выполнить обнаружение снимка **только для чтения** и защищённое изолированное восстановление без исходного VPS.
+4. Только после явного отдельного разрешения: отрепетировать запись резервной копии с нового хоста, защищённое восстановление/продление TLS, активацию таймеров, сайты/развёртывания и переключение DNS с проверенным откатом. Не запускайте prune/forget и не изменяйте исходный VPS в рамках этой офлайн-проверки.
 
-[Certbot/systemd](certbot-systemd-recovery.md), [staging](recovery-archive-staging.md), [portable DR](portable-vps-migration.md).
+См. [проверку Certbot/systemd](certbot-systemd-recovery.ru.md), [промежуточное извлечение Recovery Set](recovery-archive-staging.ru.md) и [переносимое аварийное восстановление](portable-vps-migration.ru.md).

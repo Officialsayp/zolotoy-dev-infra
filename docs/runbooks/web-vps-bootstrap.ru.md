@@ -18,7 +18,7 @@ Reviewed [web baseline playbook](../../iac/web-baseline.yml) только:
 
 1. Проверяет Ubuntu 26.04 x86_64, требует explicit approval вне check mode.
 2. Отклоняет hosts с любыми существующими current pointers (production/staging).
-3. Устанавливает Ubuntu repository baseline: Nginx njs/headers-more/stream, Certbot, Restic, operational CLI dependencies.
+3. Устанавливает базовый набор пакетов из репозиториев Ubuntu: Nginx с модулями njs/headers-more/stream, Certbot, Restic и зависимости эксплуатационных инструментов CLI.
 4. Создаёт отдельные locked-password unprivileged deploy (Saypix) и zolotoyprod (frontend), primary groups, без supplementary groups. Retired zolotoydeploy не provision. **Не** authorizes SSH keys и не grants sudo.
 5. Создаёт reviewed production release parents и root-only recovery-dir placeholder.
 

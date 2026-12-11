@@ -46,14 +46,14 @@ review_certbot_systemd.py проверяет selected metadata из verified loc
 - Только edge ports публичны; DB, Redis, Kafka, internal metrics/admin tooling private/internal без явного обоснования.
 - Сервисы independently runnable. Repo использует built images, не единственная dev environment.
 - Сохранять service data ownership; physical consolidation не допускает cross-service tables/migrations/direct SQL.
-- Kafka shared integration; consumer semantics/event handling — service code.
+- Kafka — общая инфраструктура интеграции; семантика потребителей и обработка событий остаются в коде сервисов.
 - Shared observability может включать Prometheus/Grafana, при instrumentation OTel Collector. Не добавлять ELK/Loki/Tempo/ClickHouse для архитектурной декорации.
 
 ## Секреты и безопасность
 
 - Никогда не коммитить secrets: real .env, SSH keys, JWT signing keys, DB passwords, registry credentials, S3/Restic credentials, TLS private keys вне Git.
 - Предпочитать Docker Compose secrets/file mounts вместо широких environment variables при поддержке service config. Host secret files с ограниченными правами.
-- GitHub Actions minimal permissions, Environments для production gates/secrets, immutable full commit SHAs third-party actions.
+- В GitHub Actions используйте минимальные `permissions`, GitHub Environments для проверок допуска и секретов production, неизменяемые полные SHA коммитов для сторонних Actions при добавлении workflow.
 - Не expose Portainer, Kafka UI, Prometheus, Grafana/DB ports публично по умолчанию.
 - Избегать tls_insecure_skip_verify, wildcard firewall и privileged containers без explicit threat/operational justification.
 
