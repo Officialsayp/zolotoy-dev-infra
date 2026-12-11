@@ -25,23 +25,38 @@ This repository will own:
 Individual service repositories continue to own their own `Dockerfile`, migrations, service-local
 `compose.yaml`, health endpoint implementation and application configuration schema.
 
-## Current state (observed 2026-12-10 UTC)
+## Current state (observed 2026-12-11 UTC / 2026-12-12 MSK)
 
-The two public static sites are served by Nginx on a single Selectel VPS.
-Cloudflare is authoritative DNS; the public staging origin.zolotoy.dev is
-retired and must not be recreated. The maxzolotoy.com technical origin is
-still required for production smoke. Both site release pipelines publish
-verified immutable artifacts and perform transactional smoke/rollback.
-Four production TLS lineages use Certbot; actual unattended renewal remains
-a future observation. Daily encrypted Restic backups and weekly checks
-are externally monitored. See the [operational acceptance index](docs/runbooks/operational-acceptance.md)
-for dated evidence, scope, remaining recovery/security gates and source links.
+Two public static sites are served by Nginx on one Selectel VPS.
+Cloudflare provides authoritative DNS; DNSSEC was validated for both domains.
+Public staging origin.zolotoy.dev is retired; the active maxzolotoy.com
+technical origin remains required for production smoke. Both site pipelines
+publish verified immutable artifacts with transactional smoke/rollback.
 
-The Go Order service remains in development. There is no verified backend
-production Compose, image or deployment on this VPS. Auth, Notification and
-Shortener are planned services; the frontend demos use MSW. The guarded
-dual-site Ansible baseline passed disposable Ubuntu 26.04 CI, not a complete
-replacement-host recovery. See the [independent recovery rehearsal](docs/runbooks/independent-recovery-rehearsal.md).
+All four production Certbot certificates were successfully renewed in the
+owner-approved controlled test on Dec 11 UTC; the deploy hook reloaded Nginx
+and the public serials matched. They expire Mar 11, 2027 UTC. The normal
+certbot.timer remains enabled; natural unattended issuance is a future
+observation, not a result of this manual test. HSTS stage 1 is max-age=604800
+on all four HTTPS names, without includeSubDomains/preload. CSP is preserved.
+The seven-day observation ends no earlier than Dec 19 01:35:40 MSK;
+the [operational acceptance index](docs/runbooks/operational-acceptance.md)
+and [TLS/HSTS evidence](docs/runbooks/e2-security-drift.md) own the actual
+transition gates. Do not treat final HSTS or final acceptance as completed.
+
+Daily encrypted Restic backups and weekly full checks are externally monitored;
+Email and Telegram test delivery was confirmed. Independent local recovery
+on ARM64 and x86_64 was accepted in the agreed scope. The next backup of
+the updated TLS/HSTS configuration still requires evidence. Additional S3
+IAM hardening is owner-deferred, with the version-deletion risk retained;
+account-password/MFA/recovery review and another replacement-VPS rehearsal
+are excluded, not passed. See the [backup runbook](docs/backups.md) and
+[independent recovery rehearsal](docs/runbooks/independent-recovery-rehearsal.md).
+
+The Go Order service remains in development. No verified backend production
+Compose, image or deployment on this VPS. Auth, Notification and Shortener
+are planned; frontend demos use MSW. The guarded dual-site Ansible baseline
+and local rehearsal do not establish full replacement-host production recovery.
 
 ## Planned edge topology
 

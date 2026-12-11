@@ -23,11 +23,17 @@
 
 Отдельные сервисы владеют собственными Dockerfile, миграциями, локальным compose.yaml, health endpoint и схемой конфигурации.
 
-## Текущее состояние (наблюдение 2026-12-10 UTC)
+## Текущее состояние (наблюдение 2026-12-11 UTC / 2026-12-12 МСК)
 
-Два публичных статических сайта обслуживает Nginx на одном Selectel VPS. Cloudflare — авторитетный DNS; публичный staging origin.zolotoy.dev выведен из эксплуатации и не должен восстанавливаться. Технический origin maxzolotoy.com нужен для production smoke. Обе release pipeline публикуют проверенные immutable artifacts и выполняют transactional smoke/rollback. Четыре production TLS lineages используют Certbot; реальное unattended renewal ещё предстоит наблюдать. Ежедневные зашифрованные Restic backups и еженедельные проверки внешне мониторятся. См. [индекс эксплуатационной приёмки](docs/runbooks/operational-acceptance.ru.md): доказательства, область, оставшиеся gates и источники.
+Два публичных статических сайта обслуживает Nginx на одном Selectel VPS.
+Cloudflare предоставляет авторитетный DNS; DNSSEC обоих доменов валидирован.
+Публичный staging origin.zolotoy.dev выведен из эксплуатации; действующий технический origin maxzolotoy.com необходим для production smoke. Обе pipeline публикуют проверенные immutable artifacts с transactional smoke/rollback.
 
-Go Order остаётся в разработке. Нет подтверждённых production backend Compose, image или deployment на VPS. Auth, Notification и Shortener запланированы; frontend demo используют MSW. Защищённый двухсайтовый Ansible baseline прошёл disposable Ubuntu 26.04 CI, но не полный replacement-host recovery. См. [независимую репетицию восстановления](docs/runbooks/independent-recovery-rehearsal.ru.md).
+Все четыре production-сертификата Certbot успешно продлены в согласованном владельцем контролируемом тесте 11 декабря UTC; deploy hook выполнил reload Nginx, публичные серийные номера совпали. Истечение — 11 марта 2027 UTC. Штатный certbot.timer включён; естественная автономная выдача остаётся будущим наблюдением, а не результатом ручного теста. Этап 1 HSTS — max-age=604800 на всех четырёх HTTPS-именах, без includeSubDomains/preload. CSP сохранён. Семидневное наблюдение заканчивается не ранее 19 декабря 01:35:40 МСК; действующие условия перехода определяют [индекс эксплуатационной приёмки](docs/runbooks/operational-acceptance.ru.md) и [свидетельства TLS/HSTS](docs/runbooks/e2-security-drift.ru.md). Итоговые HSTS и приёмку не считать завершёнными.
+
+Ежедневные зашифрованные Restic backups и еженедельные полные проверки внешне мониторятся; доставка тестов Email и Telegram подтверждена. Независимое локальное восстановление на ARM64 и x86_64 принято в согласованном объёме. Следующая копия обновлённой TLS/HSTS-конфигурации ещё требует подтверждения. Дополнительное усиление IAM S3 отложено владельцем с сохранением риска удаления версий; проверка паролей/MFA/восстановления аккаунтов и ещё одна репетиция на заменяющем VPS исключены, а не пройдены. См. [резервирование](docs/backups.ru.md) и [независимую репетицию](docs/runbooks/independent-recovery-rehearsal.ru.md).
+
+Go Order остаётся в разработке. Нет подтверждённых production backend Compose, image или deployment на этом VPS. Auth, Notification и Shortener запланированы; frontend demo используют MSW. Защищённый двухсайтовый Ansible baseline и локальная репетиция не доказывают полное production-восстановление на заменяющем хосте.
 
 ## Планируемая edge topology
 
