@@ -19,10 +19,10 @@
 
 Файлы reference — точные проверенные live scripts/units на момент фиксации:
 
-- [Health script](../../scripts/recovery_health.py) → /usr/local/sbin/maxzolotoy-recovery-health (root:root 0755).
-- [Heartbeat gate](../../scripts/recovery_heartbeat_check.py) → /usr/local/sbin/maxzolotoy-recovery-heartbeat-check (root:root 0755).
-- [Health service](../../config/systemd/recovery-health/maxzolotoy-recovery-health.service), [timer](../../config/systemd/recovery-health/maxzolotoy-recovery-health.timer), [heartbeat service](../../config/systemd/recovery-health/maxzolotoy-recovery-heartbeat.service) и [OnSuccess drop-in](../../config/systemd/recovery-health/maxzolotoy-recovery-health.service.d/10-hetrixtools-heartbeat.conf) → соответствующие пути /etc/systemd/system (root:root 0644).
-- [Fixture tests](../../tests/test_recovery_health.py) покрывают healthy, failed, stale, unavailable, disabled, future state и freshness gate heartbeat.
+- [Скрипт проверки состояния](../../scripts/recovery_health.py) → /usr/local/sbin/maxzolotoy-recovery-health (root:root 0755).
+- [Проверка допуска heartbeat](../../scripts/recovery_heartbeat_check.py) → /usr/local/sbin/maxzolotoy-recovery-heartbeat-check (root:root 0755).
+- [Сервис проверки состояния](../../config/systemd/recovery-health/maxzolotoy-recovery-health.service), [таймер](../../config/systemd/recovery-health/maxzolotoy-recovery-health.timer), [сервис heartbeat](../../config/systemd/recovery-health/maxzolotoy-recovery-heartbeat.service) и [OnSuccess drop-in](../../config/systemd/recovery-health/maxzolotoy-recovery-health.service.d/10-hetrixtools-heartbeat.conf) → соответствующие пути /etc/systemd/system (root:root 0644).
+- [Тесты с фикстурами](../../tests/test_recovery_health.py) покрывают healthy, failed, stale, unavailable, disabled, future state и freshness gate heartbeat.
 
 Перед установкой на другом хосте проверьте действующую схему status, имена timers, audit group и совместимость sandbox. Recovery Set включает scripts и systemd config. Отдельно предоставляемый heartbeat credential намеренно не входит в архив; не помещайте его в Git, CI, логи или чат. Авторизованный оператор должен заново предоставить credential или создать private monitor через независимый маршрут восстановления.
 

@@ -54,10 +54,10 @@ PostgreSQL/Redis/Kafka доступны только авторизованны�
 Первичная схема следует runtime config frontend:
 
 - order-api.zolotoy.dev → Order HTTP API;
-- auth-api.zolotoy.dev → Auth HTTP API;
-- notification-api.zolotoy.dev → Notification read/admin API;
-- shortener-api.zolotoy.dev → Shortener management API;
-- s.zolotoy.dev → public short-link redirect.
+- auth-api.zolotoy.dev → HTTP API сервиса Auth;
+- notification-api.zolotoy.dev → API чтения и администрирования Notification;
+- shortener-api.zolotoy.dev → API управления Shortener;
+- s.zolotoy.dev → публичный путь перенаправления коротких ссылок.
 
 Выбранный edge завершает HTTPS и обновляет сертификаты по проверенной config. Не публиковать DNS до readiness upstream.
 
