@@ -2,178 +2,184 @@
 
 [English](portable-vps-migration.md) · **Русский**
 
-> Перевод исходного документа; исторические даты, технические значения, ограничения и команды сохранены.
+> Перевод исходного документа; исторические даты, технические значения, ограничения и команды сохранены. За актуальной последовательностью действий обращайтесь к текущему операционному индексу; нижеследующие результаты относятся к указанным историческим датам.
 
-Статус: **процедура на базе репозиториев; восстановление сайтов с нуля не проверено**. Обновлено 2026-10-31.
+Статус: **процедура на базе репозиториев; восстановление сайтов с нуля на отдельном сервере не проверено**. Обновлено: 2026-10-31.
 
 **Решение владельца (2026-10-31): отложить все этапы, требующие второго VPS.**
 
-**Обновление 2026-12-09:** одобрен вывод public origin.zolotoy.dev staging. Наблюдения ниже исторические. Recovery не воссоздаёт account, release tree, Nginx vhost, DNS/cert. [Retirement](retire-selectel-staging.ru.md). Production-only Certbot metadata review для новых archives. Полное получение Recovery Set и SHA-256/GZIP независимо доказано с FileVault Mac. Replacement install, staged symlinks, serving smoke, TLS/CI/CD cutover/rollback **deferred, not passed**. Приоритет — безопасный monitoring existing backup timers, freshness, disk, Certbot, release retention. [Operational check](current-vps-operational-check.ru.md).
+**Обновление 2026-12-09:** одобрен вывод публичного staging `origin.zolotoy.dev` из эксплуатации.
+Приведённые ниже наблюдения остаются историческими. Восстановление не должно воссоздавать его учётную запись, дерево релизов, виртуальный хост Nginx, DNS-запись или сертификат. См. [инструкцию вывода из эксплуатации](retire-selectel-staging.ru.md).
+Для новых архивов после вывода staging используйте проверку метаданных Certbot, ограниченную production. Полное получение Recovery Set и проверка целостности SHA-256/GZIP были независимо продемонстрированы с Mac с включённым FileVault. Установка на заменяющем сервере, обработка симлинков при промежуточном извлечении архива, дымовые тесты выдачи сайтов, переключение TLS/CI/CD и откат **отложены, а не пройдены**. Приоритет на тот момент — безопасный мониторинг действующих таймеров резервного копирования production-хоста, свежести копий, дискового пространства, Certbot и хранения релизов. См. [эксплуатационную проверку действующего VPS](current-vps-operational-check.ru.md).
 
-Связанные источники истины:
-- [Saypix recovery](https://github.com/Officialsayp/saypix/blob/main/docs/recovery-runbook.md)
-- [Zolotoy Selectel production](https://github.com/Officialsayp/zolotoy-dev-frontend/blob/main/docs/deployment/SELECTEL_PRODUCTION.md)
-- [Zolotoy Nginx](https://github.com/Officialsayp/zolotoy-dev-frontend/blob/main/docs/deployment/NGINX.md)
-- [Zolotoy TLS recovery](https://github.com/Officialsayp/zolotoy-dev-frontend/blob/main/docs/deployment/SELECTEL_TLS_RECOVERY.md)
-- [Backend deployment plan](../deployment-plan.ru.md)
+Связанные документы — источники истины:
+- [Инструкция восстановления Saypix](https://github.com/Officialsayp/saypix/blob/main/docs/recovery-runbook.md)
+- [Production zolotoy.dev на Selectel](https://github.com/Officialsayp/zolotoy-dev-frontend/blob/main/docs/deployment/SELECTEL_PRODUCTION.md)
+- [Nginx zolotoy.dev](https://github.com/Officialsayp/zolotoy-dev-frontend/blob/main/docs/deployment/NGINX.md)
+- [Восстановление TLS zolotoy.dev](https://github.com/Officialsayp/zolotoy-dev-frontend/blob/main/docs/deployment/SELECTEL_TLS_RECOVERY.md)
+- [План развёртывания backend](../deployment-plan.ru.md)
 
-Содержат historical Caddy и later Nginx. **Actual active edge/renewal читать с VPS**, не выводить installed state из Git.
+Эти документы содержат исторические инструкции Caddy и более поздние профили Nginx. **Какой веб-сервер и механизм продления сертификатов действительно активны, необходимо определять на существующем VPS**; файлы репозитория сами по себе не доказывают установленное состояние.
 
-## Текущая точка входа (2026-12-10 UTC)
+## Точка входа восстановления на 2026-12-10 UTC
 
-[Operational acceptance](operational-acceptance.ru.md), [independent rehearsal](independent-recovery-rehearsal.ru.md) для current stage order/evidence. Dual-site bootstrap/guarded selective staging passed disposable Ubuntu CI. Same-host isolated Nginx восстановил public files/reviewed config из synthetic archive, не independent real backup. Full replacement/current independent snapshot open. October observations historical, не restore obsolete staging/Caddy/lego.
+Используйте [индекс эксплуатационной приёмки](operational-acceptance.ru.md) и [независимую репетицию восстановления](independent-recovery-rehearsal.ru.md) для актуального порядка этапов и свидетельств. Начальная подготовка для обоих сайтов и защищённое выборочное промежуточное извлечение прошли CI в одноразовой Ubuntu. Изолированная проверка выдачи Nginx на том же хосте восстановила публичные файлы и проверенную конфигурацию из синтетического архива, а не из независимой реальной резервной копии. На эту дату полные проверки заменяющего хоста и независимого актуального снимка оставались открытыми. Следующие датированные октябрьские наблюдения исторические; не восстанавливайте по ним устаревшие настройки staging, Caddy или lego.
 
-## VPS baseline по наблюдению оператора (2026-10-31)
+## Базовое состояние VPS по наблюдениям оператора (2026-10-31)
 
-Read-only output владельца; **evidence этого host only**, не independent agent SSH audit/public DNS:
+Владелец предоставил вывод команд только для чтения с действовавшего VPS Selectel 2026-10-31. Это **свидетельство наблюдения только данного хоста**, а не независимый SSH-аудит агента или проверка публичного DNS:
 
-- Ubuntu26.04.1 LTS x86_64; RAM956MiB no swap; root9.8GiB, available5.7GiB.
-- Nginx active/enabled, TCP80/443 IPv4/IPv6; Caddy inactive/disabled.
-- nginx -t passed; caddy validate passed, **не значит serving Caddy**.
-- Active symlinks /var/www/maxzolotoy/current, /var/www/zolotoy-dev-production/current, /var/www/zolotoy-dev/releases/current (последний исторический).
-- Docker **not installed**, Compose/backend cannot currently run.
-- Timers certbot.timer, maxzolotoy-offsite-backup.timer, maxzolotoy-restic-check.timer; presence **не success**.
-- Later inventory zolotoy-dev-certificate.timer installed disabled, отсутствовал только в filtered active schedule. Пять renewal configs тогда; legacy timer disabled до live renewal verification.
+- Ubuntu 26.04.1 LTS, x86_64; 956 MiB RAM, без swap; корневая файловая система 9,8 GiB, из них 5,7 GiB доступны.
+- Nginx **активен и включён в автозапуск**, слушает TCP 80/443 по IPv4/IPv6; Caddy **неактивен и отключён**.
+- `nginx -t` прошла; `caddy validate` также прошла, но **это не означает, что Caddy обслуживает трафик**.
+- Существуют активные симлинки `/var/www/maxzolotoy/current`, `/var/www/zolotoy-dev-production/current` и `/var/www/zolotoy-dev/releases/current` (последний исторический).
+- Docker **не установлен**; Docker Compose или контейнерное развёртывание backend там на тот момент запустить нельзя.
+- Перечисленные таймеры: `certbot.timer`, `maxzolotoy-offsite-backup.timer`, `maxzolotoy-restic-check.timer`. Их наличие **не доказывает успешное продление или резервное копирование**.
+- Более поздний инвентарь systemd выявил `zolotoy-dev-certificate.timer` как **установленный, но отключённый**. Он отсутствовал в отфильтрованном расписании *активных таймеров*, а не на хосте. Существуют все пять конфигураций продления Certbot; установленный прежний таймер должен оставаться отключённым до подтверждения фактического продления.
 
-### TLS и backup evidence owner output (2026-10-31)
+### Свидетельства TLS и резервного копирования из вывода VPS владельца (2026-10-31)
 
-**Operator-provided read-only**, не renewal simulation/public verification/restore drill:
+Это ещё одно **предоставленное оператором наблюдение только для чтения**, а не имитация продления, проверка публичной сети или репетиция восстановления:
 
-- sudo certbot certificates: 5 valid separate ECDSA Let's Encrypt maxzolotoy.com, www.maxzolotoy.com, origin.maxzolotoy.com, zolotoy.dev, origin.zolotoy.dev, expiry2027-01-28 ~19:29–19:30UTC.
-- Loopback HTTPS SNI port443 matching subject/SAN/expiry всех пяти, **не** external DNS/network.
-- certbot.timer enabled; service Result=success exit0 без execution timestamp, automatic renewal/install не доказаны.
-- Legacy zolotoy-dev-certificate.timer disabled consistent with migration from lego; проверить coverage Certbot before decommission.
-- Сервисы `maxzolotoy-offsite-backup.service` и `maxzolotoy-restic-check.service` сообщили Result=success 2026-10-30 около 21:19 UTC. Это подтверждает успешное завершение сервисов, **но не наличие/содержимое свежего offsite snapshot или успешное восстановление**.
-- maxzolotoy-config-backup.timer disabled. Newest /var/backups/maxzolotoy/config-*.tar.gz written 2026-10-30 00:02UTC до validity five certs~19:29UTC, не evidence post-migration. Не enable old; verify new job scope.
-- 2026-10-30 offsite logs four completions20:19,20:21,20:54,21:19UTC; latest Recovery set complete: 20261030T211925.555690Z bytes: 1402955, Offsite snapshot: cb709afa...; Restic full data check passed21:19:38. Stronger than exit, но coverage/actual command/isolated restore на тот момент unknown.
-- Действовавший на момент наблюдения `certbot.timer` использует `authenticator = webroot` и `webroot_path = /var/lib/letsencrypt` для всех пяти имён. Подтвердите выдачу ACME challenge по HTTP на порту 80, фактическое автоматическое продление и reload.
-- Follow-up unit maxzolotoy-offsite-backup.service invokes /usr/local/sbin/maxzolotoy-offsite-backup last success2026-10-30 21:19UTC; maxzolotoy-config-backup.service /usr/local/sbin/maxzolotoy-config-backup no invocation start_time=[n/a]. New offsite contents not yet reviewed; logs not coverage proof.
-- Последующая проверка `sudo nginx -T` выявила явный location ^~ /.well-known/acme-challenge/ { root /var/lib/letsencrypt; ... } all5 HTTP hosts. Earlier negative grep incomplete. Configured ACME, **не public challenge or future renewal**.
-- Latest dir /var/backups/site-recovery/20261030T211925.555690Z/: recovery.tar.gz 1,402,955 bytes, manifest.json 2,113, systemd-unit-states.txt23,756, packages.tsv18,235. Earlier20:19/20:21/20:54. Package inventory only two newest. Local presence, **not contents/manifest semantics/perms/secrets/offsite fidelity**.
-- `/usr/local/sbin/site-recovery.py` содержит функции `local`, `restic`, `offsite`, `rotate`, `lock` и ссылки на оба пути backup. Names/path refs design, **не actual coverage**. Local tar plaintext secrets despite encrypted remote.
+- `sudo certbot certificates` перечисляет пять действительных отдельных ECDSA-сертификатов Let's Encrypt: `maxzolotoy.com`, `www.maxzolotoy.com`, `origin.maxzolotoy.com`, `zolotoy.dev`, `origin.zolotoy.dev`, каждый истекает 2027-01-28 примерно в 19:29–19:30 UTC.
+- Локальные HTTPS SNI-проверки через loopback на порту 443 Nginx показали совпадающие имена субъектов сертификатов/SAN и даты истечения для всех пяти имён. Это **не** устанавливает работоспособность внешнего DNS или удалённого сетевого доступа.
+- `certbot.timer` включён. `certbot.service` сообщил Result=success и код выхода 0, однако в предоставленном выводе отсутствовало время исполнения. Автоматическое продление и установка сертификата в Nginx посредством этого таймера **ещё не доказаны**.
+- Прежний `zolotoy-dev-certificate.timer` отключён; это согласуется с предполагаемым отказом от прежнего продления через lego, но до признания его выведенным из эксплуатации проверьте покрытие соответствующего домена Certbot.
+- Сервисы `maxzolotoy-offsite-backup.service` и `maxzolotoy-restic-check.service` сообщили Result=success 2026-10-30 около 21:19 UTC. Это доказывает успешное завершение сервисов, **но не наличие/содержимое актуального удалённого снимка или успешное восстановление**.
+- `maxzolotoy-config-backup.timer` отключён. Новейший перечисленный локальный архив `/var/backups/maxzolotoy/config-*.tar.gz` был записан **2026-10-30 00:02** UTC, до начала срока действия пяти действовавших сертификатов Let's Encrypt примерно в 19:29 UTC. Таким образом, этот локальный архив не является свидетельством набора восстановления Nginx/Certbot после миграции. Не включайте старый таймер вслепую; проверьте, что фактически собирает более новая задача удалённого резервного копирования.
+- 2026-10-30 задача удалённого копирования зафиксировала четыре завершения новых наборов восстановления в 20:19, 20:21, 20:54 и 21:19 UTC; последний сообщил `Recovery set complete: 20261030T211925.555690Z bytes: 1402955` и `Offsite snapshot: cb709afa...`. Журнал также сообщил `Restic full data check passed` в 21:19:38 UTC. Это более сильные свидетельства существования снимков и выполнения проверки, чем один лишь код завершения сервиса; **охват содержимого снимков, фактически выполненная команда проверки и изолированное восстановление на тот момент ещё не подтверждены**.
+- Действовавший на момент наблюдения `certbot.timer` использует `authenticator = webroot` с `webroot_path = /var/lib/letsencrypt` для всех пяти имён. Подтвердите, что Nginx обслуживает путь ACME challenge из этого webroot на порту 80, а также проверьте фактическое автоматическое продление без участия оператора и reload hook, прежде чем считать продление доказанным.
 
-### Latest local archive verification (owner, 2026-10-31)
+- Последующая проверка unit-файлов systemd только для чтения установила, что `maxzolotoy-offsite-backup.service` вызывает `/usr/local/sbin/maxzolotoy-offsite-backup`, последний успешный выход — 2026-10-30 21:19 UTC. `maxzolotoy-config-backup.service` вызывает `/usr/local/sbin/maxzolotoy-config-backup`, но зарегистрированных запусков не было (`start_time=[n/a]`). Содержимое нового скрипта удалённого копирования **ещё не проверено**; успешные записи о наборе восстановления не доказывают включение всех файлов Nginx/Certbot/сайтов/systemd.
+- Более поздняя проверка `sudo nginx -T` показала явную директиву `location ^~ /.well-known/acme-challenge/ { root /var/lib/letsencrypt; ... }` для **всех пяти HTTP-имён**. Предыдущий отрицательный результат grep был неполным (действующая конфигурация включает директивы). Это устанавливает настроенную маршрутизацию ACME, **но не** успешную публичную проверку ACME challenge или будущее автоматическое продление сертификата.
 
-- `/var/backups/site-recovery/20261030T211925.555690Z/recovery.tar.gz`: compressed1,402,955; 426 regular files4,180,077 uncompressed. Classification Nginx15, Let's Encrypt39, systemd17, local scripts10, maxzolotoy37, zolotoy-dev-production219, firewall13, SSH14, **0 staging regular**. Categories may overlap/no symlinks, not full validation.
-- Dir0700, four artifacts root-owned0600; conventional access restricted, private keys possible.
-- Manifest keys bytes, created, excludes, parent_directories, paths, schema, sha256, sites; contents/checksum not yet validated recovered.
-- gzip -t exact archive PASS; enumeration maxzolotoy37 regular+1 symlink, frontend219 regular+1 symlink, staging0/0/0. Stream integrity/presence, not destinations/hash/exact content/extraction.
-- Investigate intentional staging exclusion/reproducibility via then-existing workflow/current/route. Prioritize independent offsite discovery/list/separate restore, no prod symlinks/runtime changes. Historical staging question superseded retirement.
+- Последний локальный каталог восстановления `/var/backups/site-recovery/20261030T211925.555690Z/` содержит `recovery.tar.gz` (1 402 955 байт), `manifest.json` (2 113 байт), `systemd-unit-states.txt` (23 756 байт) и `packages.tsv` (18 235 байт). Более ранние локальные каталоги восстановления созданы в 20:19, 20:21 и 20:54 UTC. Инвентарь пакетов присутствует только в двух новейших каталогах. Данные доказывают локальное наличие этих файлов; **содержимое архива, семантика манифеста, локальные права файлов, раскрытие секретов и точность удалённой копии не проверены**.
+- Реализация восстановления использует `/usr/local/sbin/site-recovery.py` с функциями `local`, `restic`, `offsite`, `rotate`, `lock` и ссылками на оба пути резервных копий сайтов. Названия функций и ссылки на пути являются свидетельством предполагаемого устройства, **но не** доказательством фактического охвата обоих сайтов, конфигурации nginx/TLS или сертификатов. Локальный tar-архив может содержать незашифрованные секреты, даже когда удалённый репозиторий Restic зашифрован.
 
-### Recovery implementation (owner source excerpt, 2026-10-31)
+### Проверка последнего локального архива восстановления (вывод владельца, 2026-10-31)
 
-site-recovery.py lines125–210:
-- offsite() new local set, verify manifest SHA-256, restic backup --json --tag site-recovery-v1 recovery-set root + /var/backups/maxzolotoy + /var/backups/zolotoy-dev-production. Parse snapshot ID, success only when exists, rotate afterward.
-- rotate() validates schema/tar length/hash each existing, deletes oldest completed beyond14; no legacy archives.
-- restic(*args) subprocess sources /root/.config/restic/maxzolotoy.env without tracing then restic -o s3.bucket-lookup=dns -o s3.region=ru-1 args. No public example actual env contents.
-- check restic check --read-data consistent journal, main() /run/lock/site-recovery.lock.
-- Confirms guardrails and uploads, **not full DR**. local() body not supplied, scope review; staging absent.
+- `/var/backups/site-recovery/20261030T211925.555690Z/recovery.tar.gz`: 1 402 955 сжатых байт; 426 обычных файлов архива, суммарно 4 180 077 несжатых байт. Классификация элементов архива обнаружила Nginx (15), Let's Encrypt (39), systemd (17), локальные системные скрипты (10), сайт `maxzolotoy` (37), `zolotoy-dev-production` (219), межсетевой экран (13), конфигурацию SSH (14) и **ноль обычных файлов под `/var/www/zolotoy-dev/` staging**. Категории могут пересекаться и не учитывают симлинки; это не полная проверка восстановления.
+- Локальный каталог набора восстановления имеет права `0700`; четыре перечисленных артефакта (`recovery.tar.gz`, `manifest.json`, `packages.tsv`, `systemd-unit-states.txt`) принадлежат root и имеют права `0600`. Это ограничивает обычный дискреционный доступ к локальным копиям, которые могут содержать закрытые ключи.
+- Манифест имеет ключи `bytes`, `created`, `excludes`, `parent_directories`, `paths`, `schema`, `sha256`, `sites`; содержимое и контрольные суммы ещё не сверялись с восстановленным архивом.
+- Проверка `gzip -t` только для чтения именно этого локального `recovery.tar.gz` вернула **PASS**. Перечисление архива подтверждает для `var/www/maxzolotoy/` **37 обычных файлов и 1 симлинк**; для `var/www/zolotoy-dev-production/` **219 обычных файлов и 1 симлинк**; для `var/www/zolotoy-dev/` (staging) **0 файлов, 0 симлинков, 0 каталогов**. Это проверяет только целостность сжатого потока и наличие элементов; назначения симлинков, SHA-256 манифеста, точное содержимое и изолированное извлечение не проверены.
+- На тот момент требовалось выяснить, намеренно ли исключён staging и полностью ли воспроизводится существующим frontend staging workflow, включая активный симлинк `current` и маршрут Nginx. Приоритет — независимое **обнаружение удалённого снимка Restic, перечисление только для чтения и восстановление в отдельный каталог**; без изменений production-симлинков или работающих сервисов. Исторический вопрос staging впоследствии заменён решением о выводе из эксплуатации.
 
-**Isolated remote restore PASS, owner 2026-10-31:** current VPS exact `cb709afa632b3cc78616c28f91dfadfc0b385235a503f9db73ed780e7b6fc03e` tag site-recovery-v1. Изолированный `restic restore` каталога `/var/backups/site-recovery/20261030T211925.555690Z` во временный `/var/tmp` PASS four files, tar SHA-256 both restored/original local manifests, length, gzip -t, exit success cleanup. No intentional production paths/services/DNS change. Owner output, not independent remote inspection.
+### Проверка реализации восстановления (фрагмент исходника от владельца, 2026-10-31)
 
-**Proven:** encrypted offsite accessible from original host existing creds, named snapshot retrievable, internally consistent 4 files. **Unproven at checkpoint:** clean bootstrap/secrets after loss, tar extraction/install perms/symlinks, serving both sites, staging recreation, unattended renewal, replacement deploy, DNS/rollback. Temp deletion not crypto erasure. Не восстанавливать в `/`, не менять production `current` и не выполнять `restic forget/prune` во время репетиции.
+Наблюдавшиеся строки 125–210 файла `site-recovery.py` подтверждают:
 
-Before portability verify actual Certbot definitions/schedule, authorized nondisruptive renewal test, backup inputs/latest offsite and isolated restore.
+- `offsite()` создаёт **новый локальный набор восстановления**, сверяет его SHA-256 с манифестом, затем запускает Restic `backup --json --tag site-recovery-v1` для **корня набора восстановления**, а также `/var/backups/maxzolotoy` и `/var/backups/zolotoy-dev-production`. Извлекает результирующий ID снимка и записывает успех только при наличии этого ID; локальная ротация выполняется после этого.
+- `rotate()` проверяет схему, длину tar-архива и SHA-256 каждого существующего локального набора восстановления, прежде чем удалить наиболее старые завершённые наборы сверх сохраняемых 14; прежние архивы эта функция не удаляет.
+- `restic(*args)` запускает дочерний процесс, который загружает `/root/.config/restic/maxzolotoy.env` без трассировки, затем исполняет `restic -o s3.bucket-lookup=dns -o s3.region=ru-1` с переданными аргументами. Саму обёртку нельзя копировать в публичный пример с фактическим содержимым окружения.
+- `check` вызывает `restic check --read-data`, что согласуется со строками журнала о полной проверке данных. Код использует блокировку `/run/lock/site-recovery.lock` в `main()`.
+- Это подтверждает существенные эксплуатационные меры защиты и **то, что выгружается**, но не полную репетицию аварийного восстановления. Область копирования внутри `local()` требует дополнительной проверки (тело функции не предоставлено); staging отсутствует в проверенном архиве восстановления.
 
-Next: independent repository URL/password/S3 custody outside source without GitHub, clean-host both sites, unattended renewal/public HTTPS/DNS/CI/rollback. No raw configs/env/keys.
+**Приёмочная проверка изолированного удалённого восстановления: PASSED, по сообщению оператора 2026-10-31.** На действовавшем VPS Restic обнаружил точный снимок `cb709afa632b3cc78616c28f91dfadfc0b385235a503f9db73ed780e7b6fc03e` с тегом `site-recovery-v1`. Изолированный `restic restore` каталога `/var/backups/site-recovery/20261030T211925.555690Z` во временный каталог `/var/tmp` сообщил `PASS`: все четыре необходимых файла восстановлены, `recovery.tar.gz` совпал по SHA-256 с восстановленным манифестом и исходным локальным манифестом, число байтов совпало, `gzip -t` прошла. Тестовый скрипт завершился успешно и сообщил очистку временного каталога. Production-пути, сервисы Nginx и DNS намеренно не изменялись. Выводы основаны на данных оператора; независимая удалённая проверка не выполнялась.
 
-Existing1GiB/10GiB suitable for observed lightweight web only absent capacity measurement; **not assume Kafka/PostgreSQL/Redis/monitoring/four Go fit**. Size by actual needs.
+**Доказанная область:** зашифрованный удалённый репозиторий Restic был доступен **с исходного хоста с использованием существующих учётных данных**, указанный удалённый снимок извлекался, а четыре файла набора восстановления были внутренне согласованы после извлечения во временный каталог. **Не доказано на этой контрольной точке:** подготовка чистого хоста и получение секретов после потери исходного VPS; извлечение/установка tar-архива со всеми правами файлов и назначениями симлинков; фактическая выдача обоих восстановленных сайтов; воссоздание staging; успешное автоматическое продление Certbot; развёртывание GitHub Actions на заменяющем хосте; переключение DNS и откат. Удаление временного каталога не гарантирует криптографическое стирание. Во время репетиции не восстанавливайте в `/`, не изменяйте production-ссылки `current` и не запускайте `restic forget/prune`.
 
-## Certbot timer, deploy hook и staging evidence (owner, 2026-10-31)
+Прежде чем утверждать переносимость, проверьте активные определения и расписание продления Certbot, не нарушающий работу тест продления при наличии разрешения, входные данные задач резервного копирования и последние удалённые снимки, а также восстановление в изолированное назначение.
 
-Later read-only:
-- certbot.service /usr/bin/certbot -q renew --no-random-sleep-on-renew; start/stop[n/a], timer next **2026-10-31 04:32:14 UTC**, no LAST. Schedule, **not completed renewal/reload**.
-- Hook /etc/letsencrypt/renewal-hooks/deploy/20-nginx-reload. Individual renewal no deploy_hook; hook dir supported. root:root0750 executable. Owner-described five lines: #!/bin/sh, set -eu, guarded systemctl is-active --quiet nginx, /usr/sbin/nginx -t, /usr/bin/systemctl reload nginx. bash -n/sh -n PASS. Static logic/syntax, **not actual execution/reload**.
-- /var/www/zolotoy-dev/releases/current symlink valid at time. TLS curl --resolve https://origin.zolotoy.dev/_health 200, homepage200 ssl_verify_result=0. Local HTTPS/health, **not full routes/public**. Staging absent archive; then workflow rebuild untested. Historical only.
+Следующие приоритеты приёмки на тот момент: доказать, что URL репозитория Restic, пароль репозитория и учётные данные доступа S3 можно безопасно получить за пределами исходного VPS без публикации в GitHub; выполнить подготовку чистого хоста и репетицию восстановления обоих production-сайтов; проверить автоматическое продление Certbot, публичный HTTPS/DNS, развёртывание CI/CD и откат. Не публикуйте конфигурацию без редактирования чувствительных данных, файлы учётных данных или закрытые ключи.
 
-Next at time: observe actual scheduled Certbot and renewal/reload; approved dry-run validates staging CA, not future automatic prod. Confirm old staging reproducibility (superseded retirement); never publish/overwrite just to test.
+Существующий хост 1 GiB/10 GiB подходит только для наблюдавшихся лёгких веб-нагрузок без измеренной оценки ёмкости. **Не** предполагайте, что он одновременно сможет разместить Kafka, PostgreSQL, Redis, мониторинг и четыре Go-сервиса. Подбирайте ресурсы заменяющего хоста по реальным потребностям.
 
-## Historical Caddy PR guard (2026-10-31)
+## Таймер Certbot, deploy hook и свидетельства staging (вывод владельца, 2026-10-31)
 
-At time [frontend #23](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/23) open with observed2026-10-30 Caddy+lego/proposed Automatic HTTPS; conflicts with later owner Nginx active/Certbot five names. Historical alternative, **not live desired**, no Caddy migration/timer changes without fresh audit/authorization. Then staging workflow checks Nginx active; compatible repeat deploy if exact routing/modules/creds.
+Более поздняя проверка только для чтения показала:
 
-## Область и границы recovery
+- `certbot.service` вызывает `/usr/bin/certbot -q renew --no-random-sleep-on-renew`. Наблюдавшиеся отметки времени запуска/остановки сервиса — `[n/a]`, при этом `certbot.timer` имеет запланированный следующий запуск **2026-10-31 04:32:14 UTC**, а `LAST` не сообщён. Это подтверждает расписание, **но не** завершённое автоматическое продление или перезагрузку сервиса.
+- Файл deploy hook существует по пути `/etc/letsencrypt/renewal-hooks/deploy/20-nginx-reload`. Отдельные профили продления не определяют `deploy_hook`; каталог hook — отдельный поддерживаемый механизм. Более поздняя проверка только для чтения показала владельца `root:root`, режим `0750` и наличие бита исполнения. Полный предоставленный владельцем скрипт состоит из пяти строк: `#!/bin/sh`, `set -eu`, защищённая проверка `systemctl is-active --quiet nginx`, затем `/usr/sbin/nginx -t` и `/usr/bin/systemctl reload nginx`. Проверки `bash -n` и синтаксиса соответствующего интерпретатора `sh -n` прошли. Это подтверждает статическую логику hook и синтаксис оболочки, **но не исполнение Certbot или фактический reload Nginx при замене сертификата**.
+- `/var/www/zolotoy-dev/releases/current` — существующий симлинк на существующий каталог. Локальный запрос с проверкой TLS с помощью `curl --resolve` к `https://origin.zolotoy.dev/_health` вернул **HTTP 200**, показывая локальную работоспособность Nginx/TLS и health endpoint staging. Последующий локальный `curl --resolve` к `https://origin.zolotoy.dev/` вернул **HTTP 200** с `ssl_verify_result=0` (проверка доверенного сертификата пройдена). Это проверяет локальную главную страницу HTTPS и health endpoint, **но не полный набор маршрутов приложения или публичную сетевую доступность**. Staging отсутствует в проверенном архиве восстановления. Существовавший на тот момент ручной workflow GitHub Actions для staging мог пересобрать артефакт после подготовки чистого хоста, однако это не репетировалось.
 
-- maxzolotoy.com: Officialsayp/saypix static releases /var/www/maxzolotoy/releases, atomic current; both profiles.
-- zolotoy.dev: Officialsayp/zolotoy-dev-frontend production /var/www/zolotoy-dev-production/current, historical staging /var/www/zolotoy-dev/releases/current. Selectel production/staging workflows (historic) and Cloudflare tooling; verify DNS/listener.
-- Backend Officialsayp/zolotoy-dev-backend developing Go Order; Auth/Notification/Shortener/PostgreSQL/Redis/Kafka planned; no verified production Compose/images.
-- Infra owns desired cross-service config/procedure; record deployed from host, not outdated README.
+Следующие приёмочные проверки на тот момент: наблюдать фактический запланированный запуск Certbot и позднее реальное продление/reload; необязательный, отдельно разрешённый Certbot dry-run проверил бы только валидацию ACME через staging CA и сам по себе не доказал бы будущее автоматическое production-продление. Подтвердить возможность воссоздания staging проверенным ручным workflow на чистом хосте; никогда не публиковать/перезаписывать staging только для тестирования копии. Этот исторический пункт заменён решением о выводе staging.
 
-## 1. Собрать evidence до изменений (read-only)
+## Предостережение об историческом PR Caddy (2026-10-31)
 
-Authorized source VPS:
-- OS/arch: cat /etc/os-release; uname -m
-- Capacity: free -h; df -hT; lsblk -f
-- Services/timers: systemctl --no-pager --type=service --state=running; systemctl list-timers --all --no-pager
-- Listeners: sudo ss -lntup
-- Edge: sudo systemctl status caddy nginx --no-pager; sudo nginx -t where installed; Caddy validate where installed.
-- Releases: readlink -f /var/www/maxzolotoy/current; readlink -f /var/www/zolotoy-dev-production/current; readlink -f /var/www/zolotoy-dev/releases/current (historical).
-- Docker: docker ps; docker volume ls only if installed.
-- TLS issuer/paths/expiry/renewal units, no private keys.
-- Backup schedules/last successful offsite/restore credentials/retention without values.
-- Accounts deploy users/FS access/SSH host pins/UFW/provider firewall/perms.
-- GitHub Environment names/gating vars/secret names/current SHAs/workflows.
-- DNS actual A/AAAA/CNAME/proxy/TTL/origin/mail/verification.
+На момент исходного наблюдения в frontend-репозитории открыт [PR #23](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/23), описывающий наблюдавшееся 2026-10-30 действующее состояние **Caddy + lego** и предлагаемую миграцию на Caddy Automatic HTTPS. Это противоречит *более поздним* данным хоста от оператора за 2026-10-31: **Nginx активен**, **Certbot настроен для всех пяти имён**. PR #23 — исторический/альтернативный кандидат архитектуры; **не** воспринимайте его исходники, TLS-unit Caddy или инструкции как действующую целевую конфигурацию и не выполняйте миграцию Caddy или изменения таймеров без свежего аудита и отдельного разрешения. Существовавший frontend staging workflow уже проверяет, что **Nginx** активен, поэтому его конструкция повторного развёртывания совместима с новым пограничным веб-сервером *при условии*, что восстановлены точные файлы маршрутизации, модули и учётные данные.
 
-Redact secrets/private operator data. Preserve verified configs/units/firewall/renewal scripts **off-host**; never copy root TLS keys to repos.
+## Область и границы восстановления
 
-## 2. Предпосылки backup/restore
+- maxzolotoy.com: Officialsayp/saypix, статические релизы в /var/www/maxzolotoy/releases и атомарный /var/www/maxzolotoy/current. Существуют исходные профили Caddy и Nginx.
+- zolotoy.dev: Officialsayp/zolotoy-dev-frontend, production /var/www/zolotoy-dev-production/current и отдельный исторический staging /var/www/zolotoy-dev/releases/current. GitHub содержит workflow развёртывания Selectel production/staging (последний исторический) и инструменты Cloudflare; перед миграцией проверьте действующие публичный DNS и listener.
+- Backend: Officialsayp/zolotoy-dev-backend содержит разрабатываемый Go Order Service. Развёртывание Auth, Notification, Shortener и PostgreSQL/Redis/Kafka запланировано; проверенного набора production Compose/образов backend ещё нет.
+- Этот репозиторий отвечает за общую целевую конфигурацию сервисов и процедуры; фактическое развёрнутое состояние необходимо фиксировать с хоста. Никогда не выводите production-состояние из устаревшего README.
 
-1. Exact known-good commits/immutable release IDs/current pointers; keep old releases.
-2. Isolated saypix Restic from ru-1; do **not** assume includes zolotoy.dev/PostgreSQL/Kafka.
-3. Frontend prod config/non-reconstructable runtime files saved separately, temp restore.
-4. When DB exists consistent PostgreSQL backup + migration/version/restore; Redis persistence per scenario. Single Kafka KRaft not HA, retention not backup.
-5. Independent secret store GitHub/DNS/registry/Selectel/S3/encryption; no plaintext Git/chat.
-6. Agree RPO/RTO, maintenance window, stateful write freeze/replication. **None proven here**.
+## 1. Собрать свидетельства перед изменениями (только чтение)
 
-## 3. Provision replacement VPS (approval)
+На исходном VPS с разрешённой учётной записью соберите:
+- ОС и архитектура: cat /etc/os-release; uname -m
+- Ресурсы: free -h; df -hT; lsblk -f
+- Действующие сервисы и таймеры: systemctl --no-pager --type=service --state=running; systemctl list-timers --all --no-pager
+- Владельцы listener: sudo ss -lntup
+- Конфигурация пограничного веб-сервера: sudo systemctl status caddy nginx --no-pager; sudo nginx -t при наличии; проверка Caddy при наличии.
+- Активные релизы: readlink -f /var/www/maxzolotoy/current; readlink -f /var/www/zolotoy-dev-production/current; readlink -f /var/www/zolotoy-dev/releases/current (исторический).
+- Docker: docker ps и docker volume ls, только если Docker установлен.
+- TLS: определите issuer, пути активных сертификатов, сроки истечения и unit-файлы systemd/ACME для продления; никогда не выводите закрытые ключи.
+- Резервное копирование: инвентарь расписаний, последние успешные снимки вне хоста, учётные данные восстановления и правила хранения без раскрытия секретов.
+- Учётные записи: разрешённые пользователи развёртывания, доступ к файловой системе, отпечатки SSH-ключей хостов, UFW/межсетевой экран провайдера и права.
+- GitHub: имена окружений, переменные допуска развёртывания, ожидаемые **имена** секретов, текущие развёрнутые SHA и последние результаты workflow.
+- DNS: фактические записи A/AAAA/CNAME, режим проксирования Cloudflare, TTL, имена origin, записи почты и верификации.
 
-- Provider/region appropriate users/integrations, match arch/resources actual services and Kafka/Prometheus logs/backups.
-- Supported Linux, non-root SSH, authenticated host keys, key-only, restrictive perms, security updates, firewall. Public HTTP/HTTPS + approved SSH, no DB/Redis/Kafka/metrics/admin.
-- Exact required packages based on live audit (Nginx+njs/headers-more or Caddy; Docker only if used), verify new OS versions.
-- Release dirs/least-privilege ownership: HTTP reads, deploy no TLS keys/unrelated apps.
-- Restore **reviewed** configs/timers/alerts/renewal. [Guarded Ansible](web-vps-bootstrap.ru.md) packages/users, [offline verifier/stager](recovery-archive-staging.ru.md) metadata + explicit private temp extraction; [Nginx installer](nginx-reviewed-restore.ru.md) SHA-approved files/nginx -t/pre-cutover rollback, no keys/timers/reload. [Certbot/systemd review](certbot-systemd-recovery.ru.md) renewal/hook/backup dependencies before separate supervised installation. Partial bootstrap/synthetic tests, **not clean-host success**. Review perms/symlinks/contents securely before install; no blind extract /.
+Удалите секреты и личные данные оператора перед передачей диагностики. Храните проверенные копии конфигурации, unit-файлов systemd, политики межсетевого экрана и скриптов продления сертификатов **за пределами старого VPS**. Не копируйте принадлежащие root закрытые ключи TLS production в репозитории.
 
-## 4. TLS, CI/CD и website recovery
+## 2. Предпосылки резервного копирования и восстановления
 
-- Verify actual issuance/renewal each host. .dev HSTS preload → valid TLS before cutover. **HTTP-01 alone usually can't issue new host cert while DNS old.** Verified DNS-01 if supported or secure existing valid cert/key with strict perms + renewal. SAN/hostname, avoid competing ACME. Replace keys if compromise suspected.
-- Rebind GitHub Environment host/user/verified SSH host key/private key out of band. Preserve locks/protected branches/approvals. Freeze simultaneous old/new deploy.
-- Saypix tested atomic workflow; language routing/apex-www/cache/security/health/site timers.
-- Frontend exact-artifact production, no retired staging; canonical/RU EN/demo nested/MSW/sitemap/robots/release/health.
-- Test new IP **before DNS** valid TLS:
+1. Зафиксируйте точные заведомо исправные коммиты, неизменяемые ID релизов сайтов и существующие цели симлинков; сохраняйте старые релизы во время миграции.
+2. Проверьте изолированное восстановление резервной копии saypix через Restic из Selectel S3. Не **предполагайте**, что копия saypix в регионе ru-1 включает zolotoy.dev, PostgreSQL или Kafka.
+3. Проверьте, что production-конфигурация frontend и невоспроизводимые runtime-файлы сохранены отдельно; проверьте их восстановление во временный каталог.
+4. Когда появятся базы данных, создавайте согласованные с СУБД резервные копии PostgreSQL, включайте метаданные миграций/версий и проверяйте восстановление. Определяйте персистентность Redis по сценарию использования. Один брокер Kafka KRaft не является высокодоступным, а retention не является резервным копированием.
+5. Храните доступ к GitHub, DNS, registry, Selectel/S3 и учётные данные шифрования в независимом хранилище секретов. Никогда не помещайте незашифрованные значения секретов в Git или чат.
+6. Явно согласуйте допустимую потерю данных (RPO), целевое время восстановления (RTO), окно обслуживания и стратегию остановки записей/репликации для систем с состоянием. **Ничто из этого не доказано данным документом.**
+
+## 3. Подготовить заменяющий VPS (требуется разрешение)
+
+- Выберите провайдера и регион, поддерживаемые целевыми пользователями и интеграциями сервисов. Согласуйте архитектуру и достаточные CPU, RAM и диск для *реальных* сервисов, роста журналов Kafka/Prometheus и резервных копий.
+- Подготовьте поддерживаемый выпуск Linux. Настройте непривилегированных SSH-пользователей, проверенные ключи хостов, доступ только по ключам, ограничительные права файловой системы, обновления безопасности и межсетевой экран. Ограничьте внешний доступ HTTP/HTTPS и разрешёнными источниками SSH. Никогда не публикуйте PostgreSQL, Redis, Kafka, метрики или административные инструменты.
+- Установите точно необходимые пакеты на основании проверки фактического действующего состояния (Nginx + модули njs/headers-more либо Caddy; Docker/Compose только если реально используются). Имена и версии пакетов необходимо проверить для новой ОС.
+- Воссоздайте каталоги релизов и владение по принципу минимальных привилегий, чтобы HTTP-сервер мог читать активные релизы, а пользователи развёртывания не могли получать доступ к TLS-ключам или посторонним приложениям.
+- Восстановите **проверенные** конфигурации, таймеры, оповещения и скрипты продления из резервных копий/исходников. Используйте [защищённую базовую конфигурацию Ansible для чистого хоста](web-vps-bootstrap.ru.md) для начальных пакетов/пользователей и [офлайн-проверку и промежуточное извлечение Recovery Set](recovery-archive-staging.ru.md) для валидации метаданных архива и, только после явного подтверждения, извлечения в новый приватный временный каталог. [Установщик проверенной конфигурации Nginx](nginx-reviewed-restore.ru.md) затем поддерживает явно одобренные по SHA-256 файлы, `nginx -t` и откат до переключения. Он никогда не устанавливает ключи Certbot, не включает сервисы systemd и не перезагружает Nginx. Используйте [офлайн-проверку Certbot/systemd](certbot-systemd-recovery.ru.md) для классификации архивных конфигураций продления, прав hook и зависимостей unit-файлов копирования до любой отдельной контролируемой установки. Оба инструмента — только частичные средства начальной подготовки, покрытые синтетическими CI-тестами и проверками синтаксиса, **а не** успешное восстановление чистого хоста. Проверяйте восстановленные права/цели симлинков и содержимое через защищённый канал оператора до контролируемой установки; никогда не извлекайте резервные архивы вслепую поверх /.
+
+## 4. TLS, CI/CD и восстановление сайтов
+
+- Проверьте фактический механизм выдачи и продления сертификата каждого имени. zolotoy.dev использует домен .dev с HSTS preload: действительный HTTPS должен работать до публичного переключения. **Один лишь HTTP-01 обычно не может выдать сертификат для нового хоста, пока публичный DNS указывает на старый.** Предпочтите проверенную процедуру DNS-01, если она поддерживается, либо безопасно переиспользуйте существующий действительный сертификат/ключ со строгими правами и явно настройте продление на заменяющем хосте. Проверьте покрытие SAN/имён и избегайте одновременных конкурирующих продлений ACME. Ключи сертификатов должны быть заменены при подозрении на компрометацию.
+- Перенастройте хост развёртывания, пользователя, проверенный SSH-ключ хоста и закрытый ключ в GitHub Environment **через независимый канал**. Сохраняйте действующие блокировки конкурентного исполнения, защищённые ветки и согласования окружений. Исключите одновременные развёртывания на старом и новом хостах во время переключения.
+- Разверните saypix через проверенный workflow атомарных релизов. Сохраните языковую маршрутизацию, перенаправления apex/www, заголовки кеширования/безопасности, health endpoints и относящиеся к сайту таймеры резервного копирования/ротации.
+- Разверните frontend через уже проверенный production-workflow Selectel с точным артефактом; не воссоздавайте выведенное из эксплуатации публичное staging-развёртывание. Проверьте канонические страницы, RU/EN, вложенные маршруты /demo/, ресурсы MSW, sitemap/robots и endpoints release/health.
+- Проверьте имя хоста на новом IP **до изменения DNS**, используя действительную TLS-конфигурацию нового хоста. Пример:
   curl --resolve maxzolotoy.com:443:NEW_IP -I https://maxzolotoy.com/ru/
   curl --resolve zolotoy.dev:443:NEW_IP -I https://zolotoy.dev/
-- Real browser/HTTP relevant Russian/foreign networks, asset sizes/protocol.
+- Повторите реальные браузерные и HTTP-проверки из релевантных российских и зарубежных сетей; подтвердите размеры загруженных ресурсов и поведение протоколов.
 
-## 5. Будущий backend recovery, только после deployment
+## 5. Будущее восстановление backend, только после развёртывания
 
-- Real reviewed pinned Compose/immutable digests, no fabricated images/ports.
-- Restore PostgreSQL roles/DB/compatible schema before writers, no blind incompatible rollback; required persistent Redis only.
-- Broker config/Kafka replay consistency versus outbox/consumer contracts before publication.
-- Private deps then ready services; approved API DNS after smoke; sensitive internal.
-- No docker compose down -v/unrestricted volume/image prune.
+- Используйте *реальные* проверенные и закреплённые определения Docker Compose и неизменяемые digest образов из этого репозитория и репозиториев сервисов. Не придумывайте образы/порты.
+- Восстановите роли/базы данных PostgreSQL и совместимую схему до разрешения приложению записывать данные; никогда не откатывайте вслепую несовместимую миграцию. Восстанавливайте только необходимые персистентные данные Redis.
+- Восстановите конфигурацию брокера и оцените согласованность событий/повторного воспроизведения Kafka относительно outbox базы данных и контрактов потребителей до возобновления публикации событий.
+- Запустите приватные зависимости и образы сервисов с проверенной готовностью; активируйте только одобренные публичные API-имена после сквозных дымовых тестов. Оставляйте чувствительные ресурсы внутренними.
+- Не используйте docker compose down -v или неограниченную очистку томов/образов во время восстановления.
 
-## 6. DNS cutover/rollback
+## 6. Переключение DNS и откат
 
-1. Export current zone/Cloudflare, preserve MX/SPF/DKIM/DMARC/Proton/verification.
-2. Only after independent new-host success authorize web A/AAAA/CNAME/proxy; caches/connections mean no zero downtime promise.
-3. Verify certs/sites/APIs when present/health/renewal/alerts from multiple networks.
-4. Retain old VPS/deploy/backups during rollback window. Stateless failure DNS to known-good origin and/or symlink rollback.
-5. **Do not send stateful writes to stale data.** DB rollback consistency/writer isolation/migration/replication.
-6. Update actual provider/IP/hosts nonsecret, active edge configs, SHAs, RPO/RTO, tested evidence.
+1. Зафиксируйте/экспортируйте существующую DNS-зону и записи Cloudflare. При изменении веб-маршрутизации сохраняйте MX, SPF, DKIM, DMARC, Proton и записи верификации.
+2. Только после успешной независимой проверки нового хоста разрешите обновление веб-записей A/AAAA/CNAME и предполагаемых режимов проксирования. Распространение DNS и существующие соединения не позволяют обещать нулевой простой.
+3. Проверьте сертификаты, статические сайты, API (когда существуют), health/дымовые проверки, задачи продления и оповещения из нескольких сетей.
+4. Сохраняйте старый VPS, прежние записи развёртываний и резервные копии в течение документированного окна отката. При сбое компонента без состояния перенаправьте DNS на заведомо исправный origin и/или верните симлинки релизов.
+5. **Не направляйте записи систем с состоянием обратно к устаревшим данным**. Откат базы данных требует плана согласованности, изоляции процессов записи и оценки миграции/репликации данных.
+6. Обновите эксплуатационный инвентарь фактическим провайдером, IP/именами хостов (не секретами), активной конфигурацией Nginx/Caddy, развёрнутыми SHA, RPO/RTO и свидетельствами проверенного восстановления.
 
-### Protected wrapper audit — limited PASS
+### Аудит зависимостей защищённой обёртки Restic — пройдена ограниченная область
 
-2026-10-31 [read-only wrapper inspector](restic-wrapper-dependency-review.ru.md) actual archive, three metadata checks pass, live scripts SHA-256 match. Env root owner-only. Lexical indicators inventory; actual behavior separate.
+2026-10-31 оператор выполнил [проверку зависимостей обёртки только для чтения](restic-wrapper-dependency-review.ru.md) для реального архива, и все три проверки метаданных архивных элементов-скриптов прошли. Три действовавших скрипта также совпали по SHA-256 с архивными копиями. Действовавший файл окружения Restic принадлежал root с правами только для владельца. Лексические признаки зависимостей служили лишь инвентарём; фактическое поведение скриптов остаётся отдельной приёмочной проверкой.
 
-### Independent macOS Restic retrieval — PASS
+### Независимое получение данных Restic с macOS — пройдено
 
-Owner independently entered existing S3/Restic credentials MacBook no source SSH, exact `cb709afa632b3cc78616c28f91dfadfc0b385235a503f9db73ed780e7b6fc03e`. Isolated restore all four files temp FileVault, owner terminal matched SHA-256/length/stream GZIP, cleanup. **No inner extraction or secret disclosure.** [Mac evidence](independent-macos-restic-restore.ru.md).
+Владелец независимо предоставил существующие учётные данные S3 и расшифрования Restic на своём MacBook без зависимости от SSH исходного VPS и успешно обнаружил точный снимок `cb709afa632b3cc78616c28f91dfadfc0b385235a503f9db73ed780e7b6fc03e`. Последующее изолированное восстановление Restic получило все четыре файла Recovery Set во временный каталог на Mac с включённым FileVault. Предоставленный владельцем вывод терминала подтвердил совпадение SHA-256 архива, длины и корректность потока GZIP, после чего временная папка удалена. Закрытое содержимое архива **не** извлекалось, значения секретов не раскрывались. См. [свидетельства независимого восстановления на Mac](independent-macos-restic-restore.ru.md).
 
-**Closes source dependency for exact snapshot metadata/four files, not whole server service restore.** Remaining unsafe absolute/external/dangling symlinks, package/services, both sites, Certbot, CI, cutover/rollback. No live changes or loosen strict guards.
+**Это закрывает зависимость от исходного VPS для получения метаданных и файлов Recovery Set конкретного зашифрованного снимка, а не для восстановления сервисов всего сервера.** На момент исходной контрольной точки оставшиеся блокеры включали небезопасные для промежуточного извлечения абсолютные/внешние и висячие симлинки tar, зависимости сервисов и пакетов, оба production-сайта, продление Certbot, CI/CD и переключение/откат на чистом хосте. Не изменяйте действующий сервер и не ослабляйте меры защиты извлечения архива для сокращения этих проверок.
 
-## 7. Оставшаяся автоматизация (не утверждать наличие)
+## 7. Оставшаяся автоматизация (не утверждать её наличие)
 
-CI/CD обоих extensive, whole-VPS IaC and tested backend GitOps **not demonstrated**. First backend real Dockerfile/image/readiness/persistent contract/registry choice. Tested Compose, edge generation, staged gates, smoke/rollback only when service meets. No fictitious containers.
+CI/CD обоих сайтов обширен, но воспроизводимая начальная подготовка всего VPS через IaC и проверенное развёртывание backend по GitOps **ещё не продемонстрированы**. Первое развёртывание backend требует реального Dockerfile/образа, endpoint готовности, контракта персистентных данных и выбора registry. Добавляйте проверенный Compose, генерацию пограничных маршрутов, поэтапные проверки допуска к развёртыванию, дымовые тесты и откат только когда сервис соответствует этим предпосылкам. Не превращайте сервисы, существующие только в документации, в вымышленные работающие контейнеры.
 
-**Критерий переносимости:** rehearsed restore both sites/all existing state from Git+independent backups, proven renewal, CI/CD new host, live DNS cutover and tested rollback. До этого documented plan, не seamless migration promise.
+**Критерий приёмки действительно переносимой миграции:** отрепетированное восстановление обоих сайтов и всего существующего состояния из Git + независимых резервных копий, доказанное продление TLS, CI/CD на новом хосте, фактическое переключение DNS и успешно проверенный откат. До этого это документированный план восстановления, а не обещание бесшовной миграции.
