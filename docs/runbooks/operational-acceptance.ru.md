@@ -6,44 +6,47 @@
 
 Наблюдение 2026-12-10 UTC / 2026-12-11 MSK; результаты локального восстановления и приёмки документации обновлены 2026-12-11. Индекс ссылается на профильные источники истины; исторические runbooks — доказательства, а не команды для повтора. Не является утверждением непрерывной работоспособности или сертификатом security audit. До изменений проверяйте фактическое состояние.
 
-**Последняя проверка провайдеров и VPS (2026-12-11).**
-[Эксплуатационная проверка production](operational-provider-recheck-2026-12-11.ru.md)
-содержит результаты CI после слияния, применимость firewall к VDS, права
-IAM и удаления версий S3, статус тестов уведомлений, наблюдения DNSSEC и
-TLS и условия очистки. Записи ниже сохраняют предыдущие наблюдения.
+**Актуальные решения (2026-12-12 МСК, сверка после PR #40).**
+[Проверка провайдеров и VPS](operational-provider-recheck-2026-12-11.ru.md)
+содержит датированные свидетельства из разрешённых владельцем проверок панели
+и хоста. [Оценка ограничения источников SSH](vps-security-hardening.ru.md) и
+[план прав D2](d2-restic-s3-permission-plan.ru.md) определяют оставшиеся этапы
+принятия решений. Предыдущие наблюдения сохранены как история; не повторяйте
+уже принятые проверки как незавершённые работы.
 
 ## Область и принятые работы
 
 - **SEO и обслуживание:** двуязычные HTML/Markdown, llms.txt, canonical headers, единая Person identity, проверенные деплои; обслуживание Ubuntu и reboot приняты 9 декабря. См. site repos и [retirement evidence](retire-selectel-staging.md).
 - **A / P0:** public staging retired, account quarantined, DNS A и отдельный certificate удалены, HTTP 410/TLS reject сохранены, post-retirement backup проверен. Владелец подтвердил удаление Environment; independent admin API недоступен. Сохранить активный Saypix origin.
 - **B1–B4:** проверены четыре public main rulesets и required checks; private repo plan limitation остаётся. Immutable verified artifact и transactional rollback Saypix, expanded frontend production smoke, pinned Actions, dependency review, CodeQL, Go security gate и scoped deployment credentials приняты. См. [security](../security.md) и [deployment](deploy.ru.md). Опечатка регистра ветки Environment и гонка видимости artifact исправлены; обычные деплои успешны. [Saypix #60](https://github.com/Officialsayp/saypix/pull/60).
-- **C1–C3:** SSH hardening, отсутствие permanent audit sudo, проверенное owner console recovery, stock AppArmor Chrony/Rsyslog enforcing, default reject и response headers приняты. Provider firewall и идентификация owner keys открыты; custom Nginx/SSH AppArmor нет. [C1](vps-security-hardening.md), [C2](nginx-default-reject.md), [security](../security.md).
-- **D1:** девять HetrixTools monitors, email/Telegram назначены, scheduled heartbeat наблюдался. Все девять up при последней проверке; deliberate delivery test не проведён. Причина двух минутных monitor incidents неизвестна; это не доказательство VPS outage. [Observability](../observability.md), [E2 incident note](e2-security-drift.ru.md).
-- **D2:** зашифрованные daily backups, weekly full checks, 14 local Recovery Sets, расширенное покрытие host-config, внешний freshness heartbeat. Точный remote set 10 Dec 20:02 UTC извлечён; совпали четыре file hashes и 141 public payload files. Доказательство относится к конкретному snapshot до двух финальных accessibility releases. Versioning enabled; deletion resistance, IAM и независимая копия у другого provider не доказаны. Не было remote forget/prune и policy change. [Backups](../backups.md), [recovery health](recovery-health.md), [access review](account-and-backup-access.md).
+- **C1–C3:** принято в действующей архитектуре доступа. Проверены усиление SSH, восстановление доступа через консоль владельца, режим enforcing AppArmor для Chrony/Rsyslog, default reject и заголовки Nginx. Selectel VDS не поддерживает группы безопасности; проверены фактические политики UFW и пользовательские правила IPv4/IPv6 (INPUT/FORWARD DROP, OUTPUT ACCEPT, TCP 22/80/443). Сохранить широкое разрешение SSH только по ключам: стабильные исходящие адреса владельца, Gateway и GitHub-hosted CI не установлены. Пользовательских профилей AppArmor для Nginx/SSH нет. Идентификация исторических SSH-ключей остаётся решением владельца, а не причиной автоматической ротации. См. [C1](vps-security-hardening.ru.md), [C2](nginx-default-reject.ru.md), [безопасность](../security.ru.md) и [свидетельства провайдера](operational-provider-recheck-2026-12-11.ru.md).
+- **D1:** принято. Девять активных мониторов и heartbeat восстановления UP; HetrixTools подтвердил отправку тестов Email и Telegram. Письмо получено в Proton Mail, получение Telegram подтверждено владельцем. Преднамеренная остановка production и полный тест уведомлений об инциденте/восстановлении не проводились. См. [наблюдаемость](../observability.ru.md) и [свидетельства провайдера](operational-provider-recheck-2026-12-11.ru.md).
+- **D2:** зашифрованные резервные копии по расписанию, полные проверки и независимое локальное восстановление приняты для наблюдавшегося снимка. Проверка действующей конфигурации обнаружила включённое версионирование, отключённый Object Lock и широкие права, включая s3:DeleteObjectVersion, у обеих сервисных идентичностей. Защита от окончательного удаления версий и независимое хранение у другого провайдера не доказаны. [План ограниченных прав](d2-restic-s3-permission-plan.ru.md) подготовлен в #40; изолированный тест политики и переход production требуют отдельных решений и не выполнялись. См. [backup](../backups.ru.md) и [проверку доступа](account-and-backup-access.ru.md).
 - **D3:** четыре active lineages, успешный Certbot dry-run, renewal timer и reload hook; actual unattended issuance ещё ожидается. Legacy lego timer disabled. [Certbot recovery](certbot-systemd-recovery.md).
-- **E1:** signing DNSSEC zolotoy.dev начат, parent DS pending при последней authoritative check; maxzolotoy.com disabled до последовательной validation. Перед вторым доменом сверить parent DS, DNSKEY, AD validating resolver и site/mail; signed zone не равна validated chain.
+- **E1:** принято для обоих доменов. Обе родительские записи DS совпадают с KSK; проверены авторитетные DNSKEY/RRSIG и AD для A/MX у валидирующих Cloudflare/Google. HTTPS с проверкой TLS прошёл на всех четырёх именах. Повторная проверка API Cloudflare 2026-12-12 МСК вернула active для DNSSEC обеих зон. Не включать повторно и не пересоздавать записи. См. [свидетельства провайдера](operational-provider-recheck-2026-12-11.ru.md).
 - **E2:** CSP enforced, четыре HTTPS hosts HSTS max-age=300. Browser/live checks пройдены, без includeSubDomains/preload. Long max-age deferred. [E2 drift](e2-security-drift.ru.md).
 - **E3:** resource observation не обосновало swap, повышение тарифа или дополнительные services. Пересмотреть при OOM/storage/pressure.
 - **E4:** частичная проверка аккаунтов и областей доступа. 2026-12-11 владелец исключил проверку паролей, MFA и восстановления аккаунтов из оставшихся работ; эти проверки не подтверждены и не пройдены. Идентификация исторических SSH-ключей остаётся решением владельца в C1; эффективные права IAM Selectel S3 остаются задачей D2.
 - **F1:** проверенный 11-file read-only drift baseline совпадает; IaC не исчерпывающий. [Manifest](../../inventory/web-vps-drift.json).
 - **F2:** dual-site Ansible bootstrap/idempotence в disposable Ubuntu CI, инвентарь реального защищённого архива, selective payload tools, real local Restic fixture round trip, 9 новых tests и isolated Nginx serving (24 HTTP/TLS responses, 2 rejected TLS names) приняты. Последний тест использовал synthetic archive/test cert на source host. 2026-12-11 успешно выполнено независимое получение с Mac точного Recovery Set от 10 декабря после gzip. Пройдены локальное изолированное восстановление Ubuntu ARM64 и x86_64, 28/28 проверок HTTP/TLS на ARM64 и 46 суммарных проверок HTTP/TLS на x86_64, идемпотентность Ansible на x86_64, локальный деплой/откат и побайтовое сравнение 152 файлов. **Принято в согласованном владельцем локальном объёме; дальнейшая репетиция на заменяющем VPS не разрешена.** Реальные production TLS, консоль провайдера, интеграция GitHub Actions/systemd/S3 на новом хосте, внешнее переключение и измеренный RTO не подтверждены, а не пройдены. Обе лабораторные VM удалены. См. [независимую репетицию](independent-recovery-rehearsal.ru.md).
-- **F3:** legacy cleanup deferred; без произвольного удаления inactive service configs и rollback material.
+- **F3:** проверка установила действующую зависимость; сохранить пакет и состояние Caddy, а также etc/caddy / var/lib/caddy. Текущий site-recovery.py требует оба пути, а сохранённый откат миграции ссылается на Caddy. Отключённые прежние unit-файлы не доказывают допустимость удаления. Для дальнейшей очистки сначала требуется отдельное решение о контракте восстановления и отката; не удалять обязательные файлы. См. [свидетельства провайдера](operational-provider-recheck-2026-12-11.ru.md).
 - **F4:** targeted gzip уменьшает восемь initial JS/CSS assets на 63,63% после accessibility updates. В шести финальных Lighthouse нет failed numeric accessibility audits. Saypix Performance 76/100/100, frontend 99/99/99; другие три категории 100 во всех прогонах. Неизвестный единичный TBT outlier не обосновывает дальнейшие изменения. [Public audit](public-web-performance.md).
 
 - **Документация:** завершена приёмка EN/RU для 92/92 позиций документации во всех пяти репозиториях (двуязычные README учитываются по одному разу). Frontend #52, Saypix #65, infra #30/#31/#32, umbrella #3 и предыдущие изменения документации backend слиты. Применимые проверки CI прошли. Это структурно-техническая и целевая содержательная приёмка, а не исчерпывающая независимая лингвистическая сертификация.
 
-## Следующие этапы
+## Следующие этапы — актуальная последовательность решений
 
-1. Аудит firewall провайдера и слушающих портов только для чтения (C1); исторические SSH-ключи владельца требуют идентификации, а не автоматической ротации/удаления.
-2. Проверка IAM S3 и защиты от удаления (D2); одноразовый репозиторий, тестовые записи или изменения политики требуют отдельного разрешения. Не рисковать production-копиями и не считать версионирование неизменяемостью.
-3. Проверка доставки уведомлений мониторинга (D1) без прерывания production.
-4. Завершение последовательной проверки DNSSEC (E1) и наблюдение фактического автоматического продления TLS (D3); увеличение HSTS только после отдельной приёмки (E2).
-5. Проверка устаревших компонентов (F3) до любых удалений; сохранить материалы восстановления.
-6. Периодическая эксплуатация по доказательствам и итоговая эксплуатационная приёмка. Дополнительная репетиция на заменяющем VPS и аудит безопасности аккаунтов исключены решением владельца, а не пройдены. Восстанавливаемый одиночный хост не является HA; не обещать непрерывность при отказе провайдера.
+1. **D2 (приоритет):** согласовать изолированную тестовую область провайдера с синтетическими объектами без дополнительных расходов; доказать работоспособность ограниченной политики backup/check и независимого восстановления только для чтения, включая запрет удаления версий и доступа вне области. Использовать [проверенный план D2](d2-restic-s3-permission-plan.ru.md). Индекс не разрешает изменения рабочей политики, учётных данных, Object Lock, хранения или копий. Переход production требует отдельного разрешения после успешного изолированного теста.
+2. **D3:** наблюдать фактическую выдачу Certbot по расписанию, даты публичного сертификата и свидетельство reload. Успешный выход сервиса сам по себе не означает выдачу. Не форсировать продление. **E2:** сохранить HSTS max-age=300 до успешной D3 и отдельного решения по HSTS.
+3. **F3:** сохранить критичные для восстановления старые компоненты до отдельно согласованных и проверенных изменений контрактов архива и отката. Не очищать ради очистки. Ограничение источников C1 отложено до установления стабильных путей доступа; не менять SSH-ключи или исходящий доступ.
+4. Итоговая эксплуатационная приёмка и периодическое обслуживание по доказательствам. E1 и D1 приняты и не ожидают завершения. E4 и дополнительная репетиция на заменяющем VPS исключены решением владельца, а не пройдены. Восстанавливаемый одиночный хост не является HA.
+
 
 Документация не вводит новых платных ресурсов, backend deployment, production config или изменений credentials.
 
-## Повторная эксплуатационная проверка только для чтения (2026-12-11 UTC)
+## Историческая эксплуатационная проверка только для чтения (2026-12-11 UTC)
+
+Эти более ранние наблюдения предшествуют проверке провайдера и последующей приёмке выше. Они сохранены как история и не должны повторно открывать завершённые этапы.
 
 Документация принятого локального DR находится в main (PR #33). Ниже датированные наблюдения, а не разрешение изменять production:
 
