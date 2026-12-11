@@ -1,35 +1,33 @@
-# Восстановление Certbot и systemd — offline-доказательства и этапы согласования
+# Восстановление Certbot и systemd — офлайн-свидетельства и этапы согласования
 
 [English](certbot-systemd-recovery.md) · **Русский**
 
-> Перевод исходного документа; команды и блоки конфигурации сохранены без изменений.
+Статус (2026-10-31): **синтетические CI-тесты и подтверждённая оператором статическая проверка реальной резервной копии пройдены** в пределах ограниченного набора проверок свидетельств Certbot/systemd. Владелец запустил инспектор только для чтения на действующем VPS против защищённого локального Recovery Set; production-конфигурации не устанавливались и не изменялись. На эту дату независимая репетиция восстановления чистого хоста НЕ проводилась.
 
-Статус (2026-10-31): **синтетические CI-тесты и подтверждённая оператором статическая проверка реального backup прошли** для ограниченных Certbot/systemd checks. Владелец запускал read-only inspector на live VPS с protected local Recovery Set; production configs не устанавливались/не менялись. Independent clean-host recovery НЕ репетировался.
-
-Selectel site host использует **Nginx + Certbot**, не Caddy + lego. Archive может содержать root-only TLS secrets. Не копировать весь archive в / и не печатать private keys, credentials/raw units.
+Наблюдавшийся хост сайтов Selectel использует **Nginx + Certbot**, а не прежнюю модель Caddy + lego. Архив может содержать TLS-секреты, доступные только root. Никогда не копируйте весь архив в / и не выводите закрытые ключи, учётные данные аккаунтов или необработанное содержимое unit-файлов.
 
 ## Статическая проверка — без установки
 
-Из trusted checkout после independently validated offsite Recovery Set в protected local dir:
+Из доверенной рабочей копии оператора после получения независимо проверенного удалённого Recovery Set в защищённый локальный каталог:
 
     python3 scripts/review_certbot_systemd.py /secure/recovery/20261030T211925.555690Z
 
-Подставить actual protected path. Tool проверяет SHA-256 и **read-only metadata safety** (absolute/external symlinks допускаются как archived data, не extraction instructions), читает только небольшие allowlisted fragments в memory, bounded JSON. recovery_archive_hash_and_structure=pass-metadata-only не proof safe extraction. Не выводит raw renewal/ExecStart/cert material; не устанавливает/enables services и не contacts Let's Encrypt.
+Замените пример каталога фактическим защищённым путём набора восстановления. Инструмент проверяет SHA-256 архива и **безопасность метаданных только для чтения** (включая допущение абсолютных/внешних симлинков как архивных *данных*, никогда как инструкций извлечения), читает в память только небольшие разрешённые фрагменты конфигурации и выдаёт ограниченный JSON-отчёт. Поле отчёта `recovery_archive_hash_and_structure` имеет значение `pass-metadata-only`, а не доказывает безопасность извлечения архива. Инструмент никогда не выводит необработанные настройки продления, содержимое ExecStart сервисов или материалы сертификатов. Он не может устанавливать или включать сервисы либо связываться с Let's Encrypt.
 
-Проверки:
-- Historical mode: пять named renewal profiles обоих сайтов, включая www/origin. Для post-retirement --production-only: четыре active names и отсутствие retired origin.zolotoy.dev lineage. Missing active или remaining retired → known-scope failure. Historical default для старых snapshots; archived webroot authenticator и expected /var/lib/letsencrypt. Certbot поддерживает webroot_path (иногда comma-terminated ConfigObj list) или per-domain [[webroot_map]] под [renewalparams]. Для domain map precedence. Inspector принимает один однозначный matching root, выдаёт source category/Boolean, не raw path.
-- Presence live certificate/fullchain/private-key paths без чтения keys.
-- Deploy hook presence, archived owner/mode, executable bit, POSIX syntax и expected guarded nginx check/reload lines.
-- Две backup service/timer pairs и schedules. Owner read-only подтвердил maxzolotoy-restic-check direct executable /usr/local/sbin/maxzolotoy-restic-check. Archived/live unit byte-for-byte; wrapper в архиве root-owned executable. Updated inspector проверяет exact path (не substring), regular type/owner/non-writable/executable. Extra ExecStart args separate manual review; contents/runtime dependencies не validated.
-- Presence, не full crypto verification, package/systemd-state inventories.
+Проверки включают:
+- Исторический режим: пять именованных профилей продления для обоих сайтов (включая имена www/origin). Для Recovery Set после вывода staging из эксплуатации используйте `--production-only`: четыре активных имени и отсутствие выведенной из эксплуатации линии сертификата `origin.zolotoy.dev`. Отсутствие активного сертификата или сохранение выведенной линии приводит к провалу проверки известной области. Исторический режим по умолчанию сохраняется для проверки более старых снимков; проверяются архивный аутентификатор webroot и ожидаемый webroot /var/lib/letsencrypt. Certbot поддерживает либо `webroot_path` (иногда список ConfigObj с завершающей запятой), либо карту доменов `[[webroot_map]]` в `[renewalparams]`. Для конкретного домена запись карты имеет приоритет. Инспектор принимает только один однозначный эффективный совпадающий корень и раскрывает только категорию источника и булево совпадение, никогда необработанный путь продления.
+- Наличие путей действующих сертификатов/fullchain/закрытых ключей без чтения ключей.
+- Наличие, архивные владелец/режим, бит исполнения, синтаксис POSIX и ожидаемые защищённые строки проверки синтаксиса nginx/reload в deploy hook.
+- Наличие двух ожидаемых пар сервисов/таймеров копирования и их расписаний. Предоставленная владельцем проверка только для чтения подтвердила, что непосредственный исполняемый файл сервиса `maxzolotoy-restic-check` — `/usr/local/sbin/maxzolotoy-restic-check`. Точный архивный и действующий файл сервиса совпали побайтово; обёртка находится в архиве, принадлежит root и исполняема. Обновлённый инспектор проверяет именно этот путь исполняемого файла (не наличие подстроки), тип обычного файла, владение, права без посторонней записи и бит исполнения. Любые дополнительные аргументы ExecStart подлежат отдельной ручной проверке; *содержимое* обёртки и runtime-зависимости этой узкой проверкой не валидируются.
+- Наличие (не полную криптографическую проверку) отдельно сохранённых инвентарей пакетов и состояний systemd.
 
-**Static review не доказывает renewal/restore.** known_scope_checks_pass отличается от static_review_complete. Restic-check executable установлен archived unit matching live. static_review_complete=true при allowlisted PASS и без unreviewed args. Не проверены внутренние commands/env/credentials/packages/network. safe_to_apply_without_further_review всегда false. Hook требует **всю** шестистрочную shell программу включая set -eu, не отдельные matches. Unit names/script paths по ранним owner observations нужно сверять с actual recovered units. Missing member — gap, не permission fabricate.
+**Полная статическая проверка не доказывает успешное продление или восстановление.** Отчёт различает known_scope_checks_pass и static_review_complete. Путь исполняемого файла Restic-check теперь установлен по архивному unit-файлу, совпадающему с действующим. `static_review_complete` может стать `true`, если разрешённые проверки прошли и не осталось непроверенных аргументов ExecStart. Это **не** означает валидацию внутренних команд обёртки, её окружения, учётных данных копирования, внешних пакетов или сетевых операций. Отчёт всегда устанавливает `safe_to_apply_without_further_review` в `false`. Проверка hook также требует *всей* ожидаемой шестистрочной программы оболочки, включая set -eu, а не только отдельных совпадающих команд. Некоторые имена unit-файлов и пути скриптов копирования основаны на более ранних наблюдениях владельца и должны быть согласованы с фактически восстановленными определениями unit-файлов. Отсутствующий элемент — пробел для проверки, а не разрешение выдумать его.
 
-## Read-only acceptance реального Recovery Set
+## Приёмочная проверка фактического Recovery Set только для чтения
 
-Owner **успешно запустил** на protected archive source VPS. Repository maintainer/CI не имеют independent access, evidence terminal owner. Upload реального backup в CI рискует TLS private keys. **Не** attach/commit tarball.
+Владелец **успешно выполнил эту проверку только для чтения** защищённого архива Selectel на исходном VPS. Сопровождающий репозиторий и CI не могут независимо исследовать защищённый архив сервера: результаты ниже основаны на выводе терминала оператора. Выгрузка реальной резервной копии в GitHub Actions создала бы риск раскрытия закрытых TLS-ключей. **Не** прикладывайте и не коммитьте tar-архив.
 
-Authorized root operator в **trusted checkout reviewed full SHA**, без config changes/unarchive keys:
+Оператор с разрешённым root-доступом к существующему хосту может выполнить следующее в **доверенной локальной рабочей копии на проверенном полном SHA коммита**, не изменяя конфигурацию сайтов и не извлекая закрытые ключи:
 
 ```bash
 # From a trusted copy of Officialsayp/zolotoy-dev-infra on the original VPS.
@@ -42,15 +40,15 @@ sudo python3 -B scripts/review_certbot_systemd.py \
   /var/backups/site-recovery/20261030T211925.555690Z
 ```
 
-Два python3 -B читают archive/manifest/selected metadata. Нет --stage-dir/--apply/--rollback-journal/network/reload/Restic write. -B отключает bytecode cache. sudo всё равно может создать normal auth/audit records; не zero OS side effects.
+Два процесса `python3 -B` читают локальный архив восстановления, манифест и выбранные метаданные. Не запрашиваются `--stage-dir`, `--apply`, `--rollback-journal`, сетевой доступ, reload сервисов или запись Restic. `-B` отключает запись кеша байткода. Выполнение `sudo` всё же может создавать обычные записи аутентификации/аудита хоста; это не процесс с нулевыми побочными эффектами на уровне ОС.
 
-Expected fields recovery_archive_hash_and_structure: pass-metadata-only, known_scope_checks_pass, static_review_complete, safe_to_apply_without_further_review: false, per-domain/unit Booleans. Direct executable Restic-check установлен owner. Unexpected ExecStart args или failed/unknown fields классифицировать, **не auto-correct** production. Только redacted report/summary JSON после проверки sensitive content.
+Ожидаемые поля проверки включают `recovery_archive_hash_and_structure: pass-metadata-only`, `known_scope_checks_pass`, `static_review_complete`, `safe_to_apply_without_further_review: false`, а также булевы значения по доменам и unit-файлам. Непосредственный исполняемый файл сервиса Restic-check теперь идентифицирован владельцем. Любые неожиданные аргументы `ExecStart` или другие неуспешные/неизвестные поля следует классифицировать, а **не** автоматически исправлять на production VPS. Сохраняйте только отчёт с удалёнными чувствительными данными или вставляйте сводный JSON после личной проверки на наличие конфиденциального содержимого.
 
-Это local copy source host, **не** замена доказанному isolated remote Restic restore и не clean-host portability/automatic ACME renewal.
+Это проверка *локальной копии* исходного хоста. Она **не** заменяет ранее продемонстрированное изолированное восстановление из **удалённого** Restic и не устанавливает переносимость на чистый хост или успешное будущее автоматическое продление ACME.
 
-## Компактный read-only report ошибок
+## Компактный отчёт только для чтения о непройденных проверках
 
-Если full JSON велик, verified checkout; только false known checks/unresolved dependencies, без archive contents/private key/ExecStart values:
+Если полный JSON-отчёт слишком длинный, используйте этот режим из уже проверенной рабочей копии репозитория. Он выводит **только** ложные результаты проверок известной области и неразрешённые зависимости, без содержимого архивных конфигураций, байтов закрытых ключей или значений ExecStart:
 
 ```bash
 python3 -B scripts/review_certbot_systemd.py \
@@ -58,65 +56,65 @@ python3 -B scripts/review_certbot_systemd.py \
   --failures-only
 ```
 
-Exit success означает report generated, **не all checks pass**. При false known_scope_checks_pass смотреть failed_known_checks. webroot_evidence_sources — counts поддерживаемых representations, не raw paths. unresolved_manual_reviews — unknown facts (например Restic-check ExecStart), не автоматически failure.
+Успешный код выхода процесса означает, что отчёт сформирован; он **не** означает прохождение всех проверок. Если `known_scope_checks_pass` имеет значение false, исследуйте `failed_known_checks`. Объект `webroot_evidence_sources` подсчитывает обнаруженные поддерживаемые представления; он не раскрывает фактические пути. Отдельный список `unresolved_manual_reviews` содержит неизвестные факты (например, ExecStart Restic-check) и **не** интерпретируется молча как сбой скрипта.
 
-## Реальный Recovery Set — совместимость webroot (2026-10-31)
+## Реальный Recovery Set — обнаруженная совместимость webroot (2026-10-31)
 
-Operator запустил inspector protected live-host set. Пять profiles expected_webroot=false при остальных PASS. Старый inspector сравнивал только scalar webroot_path=/var/lib/letsencrypt; **не доказательство неправильного Certbot**. Serialization trailing comma/nested per-domain [[webroot_map]]. Updated parser поддерживает оба, map precedence, conflicts rejected.
+Оператор запустил инспектор только для чтения для защищённого Recovery Set действующего хоста. Все пять профилей продления сообщили `expected_webroot=false`, тогда как остальные проверки известной области прошли. Старый инспектор сравнивал только буквальное скалярное значение `webroot_path=/var/lib/letsencrypt`; поэтому это **не свидетельство неверной конфигурации Certbot**. Сериализация Certbot может содержать завершающую запятую или вложенную карту доменов `[[webroot_map]]`. Обновлённый парсер обрабатывает обе формы, сохраняет приоритет карты и отклоняет конфликтующие значения.
 
-**Confirmed:** rerun на real archive, все пять recognized webroot_map, no failed known checks. Static comparison не unattended renewal, DNS reachability, correct challenge delivery.
+**Подтверждённый результат:** владелец повторно запустил исправленный инспектор на реальном архиве, и все пять профилей были распознаны как `webroot_map`. В отчёте не осталось непройденных известных проверок. Это статическое сравнение по-прежнему **не** доказывает автоматическое продление ACME, доступность DNS или корректную выдачу Nginx challenge.
 
-## Идентификация systemd executable (2026-10-31)
+## Идентификация исполняемого файла реального unit systemd (2026-10-31)
 
-Owner осмотрел **реальный SHA-256-matched archive**, без raw unit output/systemd invocation. Archived maxzolotoy-restic-check.service byte-for-byte match active, один ExecStart, basename maxzolotoy-restic-check, absolute archived /usr/local/sbin program. Root-owned executable. Закрывает неизвестную **entry-point identity**, не contents/behavior.
+Владелец исследовал **реальный архив с совпавшим SHA-256**, не выводя необработанный unit-файл и не вызывая systemd. Установлено, что архивный `maxzolotoy-restic-check.service` **побайтово** совпадает с активным unit VPS и имеет один `ExecStart`. Извлечённое базовое имя исполняемого файла — `maxzolotoy-restic-check`; команда ссылалась на абсолютный путь архивной программы в `/usr/local/sbin` с тем же именем. Этот архивный файл принадлежал root и имел бит исполнения. Это разрешает ранее неизвестную **идентичность точки входа**, но не содержимое или поведение скрипта.
 
-Inspector recognizes оба wrappers, не открывает/exec Restic wrappers, не evaluate env/credential recoverability/clean Ubuntu runtime. static_review_complete=true только listed static predicates, не разрешение install/enable/merge operational changes.
+Инспектор теперь распознаёт обе наблюдавшиеся обёртки. Он не открывает и не выполняет скрипты обёрток Restic, не вычисляет переменные окружения, не доказывает независимую доступность учётных данных Restic и не проверяет успешное выполнение на чистом Ubuntu-хосте. Любое значение `static_review_complete=true` относится только к явно перечисленным статическим предикатам и **не** разрешает установку, включение таймеров или слияние эксплуатационных изменений.
 
-## Финальный ограниченный статический аудит — PASS (owner, 2026-10-31)
+## Финальный ограниченный статический аудит — PASS (вывод оператора, 2026-10-31)
 
-Owner run review_certbot_systemd.py --failures-only, CI-reviewed commit `2a72545095111ea8a256c54da546ed26edc9d965`, protected set `20261030T211925.555690Z`:
+Владелец запустил `review_certbot_systemd.py --failures-only` из проверенного CI коммита `2a72545095111ea8a256c54da546ed26edc9d965` против защищённого набора восстановления исходного VPS `20261030T211925.555690Z`. Терминал вернул:
 
-- failed_known_checks: []
-- known_scope_checks_pass: true
-- static_review_complete: true
-- unresolved_manual_reviews: []
-- webroot_evidence_sources: 5 webroot_map, 0 webroot_path, 0 missing
-- recovery_archive_hash_and_structure: pass-metadata-only
-- safe_to_apply_without_further_review: false
-- exit0, SSH active.
+- `failed_known_checks: []`
+- `known_scope_checks_pass: true`
+- `static_review_complete: true`
+- `unresolved_manual_reviews: []`
+- `webroot_evidence_sources`: пять `webroot_map`, ноль `webroot_path` и ноль отсутствующих
+- `recovery_archive_hash_and_structure: pass-metadata-only`
+- `safe_to_apply_without_further_review: false`
+- код выхода процесса `0`; SSH-сессия осталась активной
 
-Закрыты direct executable identity maxzolotoy-restic-check и renewal parser compatibility. Selected metadata/identities/owner/mode predicates **этого inspector** PASS. Не валидирует internal commands/env/off-host creds/effective systemd sandbox/automatic renewal/clean-host restore.
+Это разрешает ранее отсутствующую идентичность непосредственного исполняемого файла для unit `maxzolotoy-restic-check` и проблему совместимости парсера конфигурации продления Certbot. Это доказывает, что выбранные метаданные архива, идентичности файлов и предикаты владельца/режима **данного инспектора** прошли проверку. Это **не** валидирует внутренние команды обёртки, её окружение, доступность закрытых учётных данных вне хоста, эффективную изоляцию systemd, автоматическое продление ACME или какое-либо успешное восстановление чистого хоста.
 
-**Remaining gates на том checkpoint:** independent S3/Restic credential recovery, wrapper behavior/dependencies review, complete replacement rehearsal (Nginx, releases, TLS, staging rebuild, CI, rollback), actual unattended renewal. Strict extraction blocked absolute/external links; не выводить safe_to_stage=true из metadata-only PASS. Позднейшее retirement исключает публичный staging из target.
+**Оставшиеся на этой исторической контрольной точке этапы:** безопасное независимое получение учётных данных S3/Restic вне хоста, статическая проверка поведения обёрток копирования и зависимостей, полная репетиция восстановления заменяющего VPS (включая Nginx, релизы сайтов, TLS, пересоздание staging, CI-развёртывание и откат), а также независимо наблюдавшееся автоматическое продление Certbot. Строгое извлечение архива остаётся заблокированным абсолютными/внешними симлинками; нельзя выводить `safe_to_stage=true` из успешной проверки только метаданных.
 
-## Controlled Certbot restore — отдельное разрешение
+## Контролируемое восстановление Certbot — требуется отдельное разрешение оператора
 
-1. Независимо восстановить Restic password, S3/DNS control вне source VPS; подтвердить new host/security boundary.
-2. Review actual Nginx HTTP-01 routing/packages. Valid HTTPS/trusted SAN обязательны до .dev cutover.
-3. Выбрать authorized secure key recovery или fresh issuance. При compromise не переносить keys. HTTP-01 может fail пока DNS старый; reviewed DNS-01 возможен при supported.
-4. При restore keys проверить entire chain, pairing, account/renewal permissions, symlink destinations/paths. Private staging helper ставит restrictive temporary modes, не original install perms. Не commit PEM/secrets.
-5. Только после separately reviewed Nginx/TLS install проверить nginx -t, local hostname HTTPS, timer, deploy hook/renewal supervised. Actual automatic renewal — further gate.
+1. Независимо получите пароль Restic, учётные данные S3 и контроль DNS вне исходного VPS; подтвердите предназначенный новый хост и границы безопасности.
+2. Проверьте фактическую маршрутизацию HTTP-01 challenge Nginx и версии пакетов. Действительный HTTPS и покрытие доверенными SAN обязательны до переключения DNS .dev.
+3. Выберите между надлежащим образом разрешённым безопасным восстановлением прежнего материала сертификатов и новой выдачей. При возможной компрометации ключей не переносите их. HTTP-01 может не пройти, пока DNS указывает на старый VPS; проверенный процесс DNS-01 — альтернатива при технической поддержке.
+4. При восстановлении ключей проверьте всю цепочку сертификата, соответствие ключа, права файлов аккаунта/продления, цели симлинков и точные пути. Помощник приватного промежуточного извлечения использует ограничительные временные режимы, а не исходные права развёртывания. Никогда не коммитьте реальные PEM-файлы или учётные данные.
+5. Только после отдельно проверенной установки Nginx/TLS проверьте nginx -t, локальный доверенный HTTPS для конкретного имени хоста, конфигурацию таймера Certbot и исполнение deploy hook/продление под контролем оператора. Наблюдение фактического автоматического продления остаётся дополнительным этапом приёмки.
 
-Legacy zolotoy-dev-certificate.timer (lego) **disabled**. Не enable, не применять obsolete Caddy automatic HTTPS и не trigger production reissue в preparation. Known-good cert/config protected outside public repos for rollback.
+Наблюдавшийся прежний zolotoy-dev-certificate.timer (lego) был **отключён**. Не включайте его, не принимайте устаревшие инструкции Caddy Automatic HTTPS и не инициируйте повторную выдачу production-сертификатов в рамках этой подготовки. Сохраняйте заведомо исправные сертификаты и конфигурации вне публичных репозиториев для документированного отката.
 
-## Controlled systemd restore — отдельное разрешение
+## Контролируемое восстановление systemd — требуется отдельное разрешение оператора
 
-Observed services maxzolotoy-offsite-backup.service/maxzolotoy-restic-check.service и timers. Old maxzolotoy-config-backup.timer disabled. Archive presence scripts не dependencies/security/enabled state/correct OS files.
+Наблюдавшиеся эксплуатационные сервисы — maxzolotoy-offsite-backup.service и maxzolotoy-restic-check.service с соответствующими таймерами. Прежний maxzolotoy-config-backup.timer был отключён. Новый архив содержит скрипты, но их присутствие в архиве не устанавливает зависимости, безопасность, состояние включения или корректность файлов для новой версии пакета Ubuntu.
 
-Только disposable new VPS:
-- review exact unit/wrapper, ExecStart, EnvironmentFile, User, locks, perms, runtime hardening/dependencies;
-- compare packaged Certbot units с installed package, не blindly restore obsolete;
-- retain protected previous units/scripts/enabled-state inventory;
-- отдельное authorization install, daemon-reload, timer start/enable after syntax;
-- verify remote Restic isolation/retention до write, prove new backup + isolated restore.
+Только на одноразовом новом VPS оператор должен:
+- проверить точные unit-файлы и скрипты обёрток, ExecStart, EnvironmentFile, User, расположение блокировок, права сервисов, усиление защиты runtime и зависимости;
+- сравнить пакетные unit-файлы systemd Certbot с установленным пакетом, вместо слепого восстановления устаревших;
+- сохранить защищённые прежние unit-файлы/скрипты и инвентарь состояния включения;
+- явно отдельно разрешить каждую установку файла, daemon-reload и запуск/включение таймера после проверок синтаксиса;
+- проверить изоляцию/политику хранения удалённого репозитория Restic перед любой новой записью резервной копии и доказать создание новой копии и изолированное восстановление до объявления эксплуатационного успеха.
 
-Rollback disable only newly introduced timers, restore reviewed prior units/enabled states. Never delete/prune original snapshots or modify current VPS in rehearsal.
+При откате следует отключить только вновь введённые таймеры, а затем восстановить проверенные прежние unit-файлы и точный инвентарь их состояния включения. Никогда не удаляйте/не очищайте исходные снимки Restic во время репетиции и никогда не изменяйте текущий VPS.
 
-[Restic wrapper inspector](restic-wrapper-dependency-review.ru.md) классифицирует dependencies без executing/secrets; не runtime proof.
+Отдельный [инспектор зависимостей обёрток Restic только для чтения](restic-wrapper-dependency-review.ru.md) классифицирует зависимости архивных скриптов резервного копирования без выполнения скриптов или проверки значений секретов; он не доказывает runtime-поведение.
 
-## Offline CI
+## Офлайн-CI
 
     python3 -m unittest discover -s tests -p 'test_*.py' -v
     python3 -m py_compile scripts/review_certbot_systemd.py
 
-Synthetic tests не доказывают production renewal/DR. Stage order/STOP: [portable DR](portable-vps-migration.md), [private staging](recovery-archive-staging.md), [Nginx recovery](nginx-reviewed-restore.ru.md).
+Все тесты синтетические и не могут доказать production-продление или реальное аварийное восстановление. Полную последовательность этапов и точки STOP оператора см. в [переносимом восстановлении VPS](portable-vps-migration.ru.md), [приватном промежуточном извлечении архива](recovery-archive-staging.ru.md) и [защищённом восстановлении Nginx](nginx-reviewed-restore.ru.md).

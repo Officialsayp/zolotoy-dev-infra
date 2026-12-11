@@ -1,54 +1,57 @@
-# Read-only аудит хранения релизов — три независимые схемы deployment
+# Аудит хранения релизов только для чтения — три независимые схемы развёртывания сайтов
 
 [English](release-retention-audit.md) · **Русский**
 
-> Перевод исходного документа; исторические даты, технические значения, ограничения и команды сохранены.
+Статус (2026-10-31): проверены исходники развёртывания GitHub и вывод VPS только для чтения. Существующий `site-releases-prune.timer` включён; соответствующий сервис последний раз успешно выполнялся 2026-10-25 в режиме `--apply`. Его журнал не содержит записей `DELETE:`, поэтому свидетельства не доказывают удаление какого-либо релиза. Этот аудит не разрешает ни дополнительные удаления, ни изменения действующего таймера.
 
-Статус (2026-10-31): reviewed GitHub sources и read-only VPS output. Existing site-releases-prune.timer enabled; service last success 2026-10-25 --apply. Journal без DELETE:, evidence не демонстрирует deletion. Audit не разрешает дополнительные удаления или live timer changes.
+## Свидетельства на 2026-12-09 (B2)
 
-## Current evidence — 2026-12-09 (B2)
+Приведённый ниже исторический инвентарь 2026-10-31 предшествует выводу публичного staging из эксплуатации. См. [свидетельства вывода из эксплуатации](retire-selectel-staging.ru.md). Не воссоздавайте выведенные из эксплуатации учётную запись staging, дерево файлов, сертификат или DNS-запись.
 
-Historical 2026-10-31 inventory до public staging retirement. [Retirement](retire-selectel-staging.ru.md). Не recreate retired account/tree/cert/DNS.
+Оператор проверил фактическую конфигурацию скрипта хранения production-релизов: KEEP=5, минимальный возраст 30 дней, защищённые релизы перечислены в отдельных keep-файлах сайтов; используются те же постоянные пути flock, что и в обеих схемах production-развёртывания. Учётная запись развёртывания saypix имеет необходимый доступ к своему корню релизов и блокировке; Python 3 и curl доступны. Настройки хранения и права доступа не изменялись.
 
-Operator verified retention script: KEEP=5, minimum age30 days, protected releases per-site keep files, те же persistent flock paths обоих production layouts. Saypix deploy access root/lock sufficient, Python3/curl available. Retention/permissions unchanged.
+[saypix PR #53](https://github.com/Officialsayp/saypix/pull/53) ввёл проверенный неизменяемый CI-артефакт, строгие проверки архива и манифеста, повторное использование SHA-каталога только для идентичных файлов, атомарную активацию и дымовые HTTPS-тесты/откат внутри блокировки. Существующая схема релизов и общая блокировка сохранены. См. [инструкцию развёртывания](https://github.com/Officialsayp/saypix/blob/9b0a984c02fede009992dcc8b18748cf76af03f3/docs/direct-origin-deployment.md).
 
-[Saypix #53](https://github.com/Officialsayp/saypix/pull/53) ввёл verified immutable CI artifact, strict archive/manifest, SHA-dir reuse only identical, atomic activation, in-lock HTTPS smoke/rollback. Layout/lock preserved. [Deployment runbook](https://github.com/Officialsayp/saypix/blob/9b0a984c02fede009992dcc8b18748cf76af03f3/docs/direct-origin-deployment.md).
+Свидетельства приёмки:
 
-Acceptance:
-- PR CI successful, isolated release tests, Nginx, artifact upload/download byte comparison, Chrome/WebKit.
-- [Production 48313678035](https://github.com/Officialsayp/saypix/actions/runs/48313678035) passed after owner merge, exact artifact ID16291132060 attempt1.
-- Release `9b0a984c02fede009992dcc8b18748cf76af03f3`; previous `be84ee91d91d2f0902649acbf0353cebe5de01ff`. Archive SHA-256 `b53d8f4477d7da580998f8d1c24aa44c2d820638d050e1e9bf424030d431ca80`, activation13:34:27 UTC. Tar.gz digest, not ZIP digest.
-- Independent unprivileged SSH confirmed current→new SHA, all21 files (323815 bytes) exact committed dist inventory/lengths/Git blobs. No rollback-pending. Local TLS/HTTP byte smoke and public smoke successful.
-- Rollback, signals, stale rejection, lock contention isolated tests. No faulty prod release. SIGKILL/power loss/cross-release old immutable assets limitations, not guarantees.
+- CI PR успешно завершился, включая изолированные тесты релизов, проверку Nginx, побайтовое сравнение выгруженного и скачанного артефакта, Chrome и WebKit.
+- [Production workflow 48313678035](https://github.com/Officialsayp/saypix/actions/runs/48313678035) успешно завершился после слияния PR владельцем. Задача развёртывания скачала точный проверенный артефакт (ID 16291132060, попытка 1).
+- Релиз: `9b0a984c02fede009992dcc8b18748cf76af03f3`. Предыдущий: `be84ee91d91d2f0902649acbf0353cebe5de01ff`. Журнал развёртывания сообщил SHA-256 архива `b53d8f4477d7da580998f8d1c24aa44c2d820638d050e1e9bf424030d431ca80` и успешную активацию в 13:34:27 UTC. Это digest tar.gz, а не digest ZIP-артефакта GitHub.
+- Независимая непривилегированная SSH-проверка только для чтения подтвердила, что current разрешается в новый SHA-каталог, а все 21 развёрнутый файл (суммарно 323815 байт) совпадают с точным инвентарём зафиксированного dist, длинами и Git blob-хешами. Маркера ожидающего отката не осталось. Локальная побайтовая дымовая проверка TLS/HTTP вновь прошла; публичная дымовая проверка тоже завершилась успешно.
+- Откат, обработка сигналов, отклонение устаревших релизов и конкуренция за блокировку проверены изолированными тестами. Намеренно неисправный релиз в production не развёртывался. Восстановление после SIGKILL/потери питания и доступность ранее использованных неизменяемых ресурсов между релизами — документированные ограничения, а не доказанные гарантии.
 
-No additional pruning/config/DNS/TLS/privilege changes. Existing retention remains.
+В ходе этой приёмки не выполнялись дополнительная очистка, изменения конфигурации хоста, DNS, TLS или привилегий. Действующая политика хранения остаётся в силе.
 
-## Current evidence — 2026-12-09 (B3)
+## Свидетельства на 2026-12-09 (B3)
 
-[Frontend #34](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/34) expanded production smoke without changing activation/lock/rollback/SSH/Nginx. New archives require 12 Markdown + llms.txt. Exact bytes, MIME, canonical Link, GET/HEAD, public robots, HTML/llms discovery, release identity within120s. Historical without machine documents original contract, incomplete fail closed.
+[Frontend PR #34](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/34) расширил существующую транзакцию дымовой проверки production, не меняя активацию, блокировки, откат, SSH или конфигурацию Nginx. Новые архивы должны содержать все двенадцать публичных Markdown-документов и llms.txt. Дымовая проверка контролирует точные байты ответа, MIME, canonical Link, GET/HEAD, политику публичного robots, обнаружение HTML/llms и идентичность релиза в пределах существующего ограничения 120 секунд. Исторические релизы без машиночитаемых документов сохраняют исходный контракт; неполные наборы отклоняются безопасным отказом.
 
-Acceptance:
-- PR CI including18 transaction/6 TLS recovery regressions. Isolated missing content/wrong MIME/canonical/bytes/nonempty HEAD/noindex/missing discovery rejected, previous restored where applicable; legacy rollback passed.
-- [Production 48321091323](https://github.com/Officialsayp/zolotoy-dev-frontend/actions/runs/48321091323) success after owner merge; verify/nginx-profile/deploy passed.
-- Active `027975ed39cc02976193cf765eb15277f41252b8-48321091323-1`; previous `bd6e1ce64b2e8f0650afc7304b838505843433c1-48274616301-1`. All 12 Markdown + llms smoke, activation14:21:41 UTC.
-- Independent read-only SSH verified stored manifest/120 files SHA-256/active identity/local HTTPS smoke1.263s. Public HTTPS from VPS with normal DNS/TLS: 26/26 GET/HEAD 13 machine docs + public identity. Not independent geographic monitoring.
-- No intentional production failure/rollback, config/DNS/TLS/privilege/retention changes. Retired staging not contacted.
+Свидетельства приёмки:
 
-[Production runbook](https://github.com/Officialsayp/zolotoy-dev-frontend/blob/027975ed39cc02976193cf765eb15277f41252b8/docs/deployment/SELECTEL_PRODUCTION.md) updated smoke contract/separate host retention.
+- CI PR прошёл, включая 18 тестов production-транзакций и 6 регрессионных тестов восстановления TLS. Изолированные сбои, охватывающие отсутствующий контент, недопустимые MIME и канонические ссылки, неверные байты, непустой HEAD, noindex и отсутствие обнаружения HTML, были отклонены; предыдущий релиз восстанавливался там, где это применимо. Откат прежнего формата также прошёл.
+- [Production workflow 48321091323](https://github.com/Officialsayp/zolotoy-dev-frontend/actions/runs/48321091323) успешно завершился после слияния PR владельцем. Обе задачи verify и nginx-profile и production-развёртывание прошли.
+- Активный релиз: `027975ed39cc02976193cf765eb15277f41252b8-48321091323-1`. Предыдущий релиз: `bd6e1ce64b2e8f0650afc7304b838505843433c1-48274616301-1`. Журнал развёртывания сообщает, что все двенадцать Markdown-документов и llms.txt прошли дымовую проверку, а активация завершилась успешно в 14:21:41 UTC.
+- Независимая SSH-проверка только для чтения подтвердила точный инвентарь сохранённого манифеста и SHA-256 всех 120 файлов, идентичность активного релиза и локальную дымовую HTTPS-проверку за 1,263 секунды. Дополнительная публичная HTTPS-проверка с VPS с обычным разрешением DNS и проверкой TLS прошла 26/26 проверок GET/HEAD для 13 машиночитаемых документов и публичной идентичности релиза. Это не независимый монитор доступности из разных географических точек.
+- Намеренный сбой production или откат не выполнялись. Конфигурация хоста, DNS, TLS, привилегии и политика хранения не менялись. Выведенное из эксплуатации имя staging не запрашивалось.
 
-## Подтверждено из source repositories
+[Инструкция production frontend](https://github.com/Officialsayp/zolotoy-dev-frontend/blob/027975ed39cc02976193cf765eb15277f41252b8/docs/deployment/SELECTEL_PRODUCTION.md) фиксирует обновлённый контракт дымовой проверки и отдельную политику хранения на хосте.
 
-**maxzolotoy.com — Officialsayp/saypix**: .github/workflows/deploy-direct-origin.yml uses /var/www/maxzolotoy/releases/<commit SHA>, current /var/www/maxzolotoy/current, atomic under /var/www/maxzolotoy/releases/.deploy-maxzolotoy.lock + flock. In-workflow no broad pruning. Historical October limitation below; December confirms paths. Owner systemctl/journalctl verified prune timer/execution; Deployment lock: ACQUIRED. Full script/unit before changes.
+## Подтверждено по исходным репозиториям
 
-**zolotoy.dev production — Officialsayp/zolotoy-dev-frontend**: scripts/selectel/production-remote.py uses /var/www/zolotoy-dev-production/releases/<SHA>-<run>-<attempt>/site, /var/www/zolotoy-dev-production/current, /var/www/zolotoy-dev-production/releases/.deploy-production.lock. Manifest-verified rollback. SELECTEL_PRODUCTION.md historically says no prune before separate retention approval, stale relative active prune timer; reconcile before changes.
+**maxzolotoy.com — Officialsayp/saypix**:
+`.github/workflows/deploy-direct-origin.yml` использует `/var/www/maxzolotoy/releases/<commit SHA>` с активным симлинком `/var/www/maxzolotoy/current`. Атомарная активация использует `/var/www/maxzolotoy/releases/.deploy-maxzolotoy.lock` и flock. Этап развёртывания внутри workflow не реализует широкую очистку старых релизов. Следующее ограничение относительно пути блокировки относится к историческому октябрьскому аудиту; приведённая выше декабрьская проверка подтверждает фактические пути блокировок. Существующий таймер очистки релизов VPS и его успешное выполнение подтверждены предоставленным владельцем выводом `systemctl` и `journalctl`. Его сервис сообщил `Deployment lock: ACQUIRED`; точный серверный путь блокировки и совместимость с развёртыванием требуют полной проверки скрипта и unit-файла перед изменениями.
 
-**zolotoy.dev staging — Officialsayp/zolotoy-dev-frontend (история)**: scripts/selectel/remote.sh, /var/www/zolotoy-dev/releases/current, /var/www/zolotoy-dev/releases/.deploy.lock, release dirs, paired .metadata-<release ID>, possibly .incoming-<release ID>. `docs/deployment/SELECTEL_STAGING.md` описывает rollback и сохранение старых/неуспешных кандидатов. Dot-prefix metadata not disposable.
+**zolotoy.dev production — Officialsayp/zolotoy-dev-frontend**:
+`scripts/selectel/production-remote.py` использует `/var/www/zolotoy-dev-production/releases/<SHA>-<run>-<attempt>/site`, `/var/www/zolotoy-dev-production/current` и блокировку `/var/www/zolotoy-dev-production/releases/.deploy-production.lock`. Включена явная транзакция отката с проверкой по манифесту. `docs/deployment/SELECTEL_PRODUCTION.md` исторически указывает, что старые релизы сохраняются и очистка релизов не выполняется до одобрения отдельной политики хранения. Это описание устарело относительно подтверждённого действующего таймера очистки VPS; согласуйте его перед изменением поведения.
 
-**Важно:** три различных lock names/users/layout/current/rollback. Не generic find -mtime -delete/one global prune. Lockfile existence не отсутствие running deploy. Cleanup reported acquired for two production sites, exact compatibility not independently established by truncated October script (December verified above). No add/change/manual trigger on this audit alone.
+**zolotoy.dev staging — Officialsayp/zolotoy-dev-frontend (исторические сведения)**:
+`scripts/selectel/remote.sh` использует `/var/www/zolotoy-dev/releases/current`, блокировку `/var/www/zolotoy-dev/releases/.deploy.lock`, каталоги релизов, парные каталоги `.metadata-<release ID>` и, возможно, каталоги загрузки `.incoming-<release ID>`. `docs/deployment/SELECTEL_STAGING.md` описывает откат и сохранение старых и неуспешных кандидатов. Метаданные не становятся ненужными только потому, что их имя начинается с точки.
 
-## Owner-run inventory — без удаления/remote job
+**Важно:** имена всех трёх файлов блокировки, пользователи, схемы именования релизов, расположение активных ссылок и семантика отката различаются. Не развёртывайте универсальную команду `find -mtime -delete` или одну общую глобальную службу очистки. Наличие файла блокировки не доказывает отсутствие выполняющегося развёртывания. Существующая очистка сообщает об успешном захвате блокировки для обоих production-сайтов, однако предоставленный усечённый вывод скрипта не позволил независимо установить полное совпадение путей блокировки с каждым CI workflow развёртывания. Не добавляйте, не изменяйте и не запускайте вручную очистку только на основании этого аудита.
 
-Existing trusted authorized SSH. Reads only top-level metadata three known roots, no recursive content/IDs, no writes current/locks/releases/timers.
+## Инвентаризация оператором-владельцем — без удаления и запуска удалённых задач
+
+Выполняйте непосредственно на существующем Selectel VPS в разрешённой SSH-сессии. Код читает только **метаданные верхнего уровня** трёх известных корней, не исследует содержимое релизов рекурсивно, не выводит идентификаторы релизов и не меняет `current`, файлы блокировки, каталоги релизов или таймеры.
 
 ~~~bash
 (
@@ -163,24 +166,24 @@ echo "Diagnostic exit code: $?"
 echo "=== SSH SESSION STILL ACTIVE ==="
 ~~~
 
-Count не size; no recursion to avoid slow scan. Read-only no locks, point-in-time potentially racing. Не удалять archived older/current release лишь из-за count > target.
+Количество каталогов релизов ничего не говорит об объёме занятого пространства: этот инструмент не рассчитывает размеры рекурсивно, чтобы избежать медленного сканирования production-контента. Проверка выполняется только для чтения и не захватывает блокировки развёртывания, поэтому наблюдение — снимок состояния в конкретный момент, потенциально подверженный гонке. Ранее архивированный старый релиз или действующий активный релиз **никогда** не следует удалять только потому, что число релизов превышает целевой показатель хранения.
 
-## Наблюдавшееся retention и safety conditions
+## Наблюдавшееся хранение production-релизов и оставшиеся условия безопасности
 
-Owner 2026-10-31:
-- Old maxzolotoy-release-cleanup.timer disabled, site-releases-prune.timer enabled, next2026-11-01~04:20UTC.
-- 2026-10-25 --apply: both Deployment lock: ACQUIRED, one protected each, KEEP NEWEST: 5, MINIMUM AGE: 30 days, no DELETE:.
-- Script checks protected IDs, symlinks, filesystem ctime age, rechecks current before removal.
-- 2026-10-25 counts10 Saypix/6 frontend; later17/9 with valid current. Staging one release + one .incoming-* and one .metadata-* (2026-10-18); not covered two-site prune.
-- Successful --apply with no deletion not proven safe deletion/rollback or permission.
+Свидетельства владельца от 2026-10-31:
+- Старый `maxzolotoy-release-cleanup.timer`: `disabled`; новый `site-releases-prune.timer`: `enabled`, следующий запланированный запуск 2026-11-01 около 04:20 UTC.
+- Журнал успешного запуска `--apply` 2026-10-25: оба production-сайта сообщили `Deployment lock: ACQUIRED`, по одному защищённому релизу, `KEEP NEWEST: 5` и `MINIMUM AGE: 30 days`; сообщений `DELETE:` не появилось.
+- Фрагмент скрипта также проверяет ID защищённых релизов, цели симлинков, возраст по времени изменения метаданных файловой системы и повторно проверяет `current` перед удалением.
+- Количество на 2026-10-25: 10 каталогов релизов `maxzolotoy` и 6 `zolotoy.dev production`. Более поздняя инвентаризация только для чтения насчитала соответственно 17 и 9, с действительными указателями `current`. Staging имел один релиз, а также по одному каталогу `.incoming-*` и `.metadata-*` (оба с отметкой времени 2026-10-18); staging не охвачен наблюдавшимся журналом очистки двух сайтов.
+- Успешный запуск `--apply` без удаления **не** является продемонстрированным безопасным удалением, репетицией отката или разрешением дополнительного удаления.
 
-Before modifying cleanup, extending historical staging or additional deletion:
-1. Actual inventory, active symlinks, ownership.
-2. Explicit chosen rollback set per site, not generic count; protect active/in-flight/approved rollback tag.
-3. Exact lock compatibility **and acquisition**.
-4. Corresponding staging metadata pairs, interrupted incoming policy, manifests, CI concurrency.
-5. Recovery availability, rollback test each site, separately approved dry-run then distinct authorization auto deletion.
+До изменения существующей очистки, её расширения на staging или одобрения дополнительных удалений подтвердите:
+1. Фактический инвентарь сервера, активные симлинки и владение корневых каталогов.
+2. Как минимум явно выбранный набор для отката каждого сайта, а не необоснованное универсальное число; защищайте активный релиз и любой релиз, на который ссылаются незавершённые текущие транзакции или одобренный тег отката.
+3. Точную совместимость блокировок релизов *и захват блокировки* при очистке.
+4. Соответствующие пары метаданных staging, политику для прерванных incoming-каталогов, манифесты целостности релизов и конкурентное исполнение развёртываний GitHub.
+5. Доступность восстановления и тест отката для каждого сайта, отдельно одобренный dry-run планируемых удалений; затем отдельное разрешение до автоматического удаления.
 
-Do not confuse local release retention with Restic S3 snapshots. Forget/prune changes shared offsite storage, outside scope.
+Не путайте **локальное хранение релизов** с **хранением снимков S3** Restic. Restic forget/prune, даже при наличии политики хранения, изменяет общее удалённое хранилище и не входит в эту процедуру.
 
-[Operational monitoring](current-vps-operational-check.ru.md), [portable restore](portable-vps-migration.md), [backup policy](../backups.ru.md).
+См. [эксплуатационный мониторинг production](current-vps-operational-check.ru.md), [условия приёмки переносимого восстановления](portable-vps-migration.ru.md) и [политику резервного копирования](../backups.ru.md).
