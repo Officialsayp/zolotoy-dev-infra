@@ -72,7 +72,7 @@ python3 -B scripts/recovery_archive.py \
 
 Verify manifest SHA-256/size/member paths/duplicates/types/count/expanded size/file/symlink parents. Не certify targets, approve restore или extract. Output safe_to_stage: false. Tests: metadata-only records не bypass strict staging.
 
-review_certbot_systemd.py вызывает metadata-only для selected evidence, safe_to_apply_without_further_review:false. Оба на real archive — read-only acceptance, не clean-host DR.
+review_certbot_systemd.py вызывает metadata-only для selected evidence, `safe_to_apply_without_further_review: false`. Оба на real archive — read-only acceptance, не clean-host DR.
 
 ## Затем: optional private staging на НОВОМ isolated host
 

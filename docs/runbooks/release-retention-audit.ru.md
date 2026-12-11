@@ -42,7 +42,7 @@ Acceptance:
 
 **zolotoy.dev production — Officialsayp/zolotoy-dev-frontend**: scripts/selectel/production-remote.py uses /var/www/zolotoy-dev-production/releases/<SHA>-<run>-<attempt>/site, /var/www/zolotoy-dev-production/current, /var/www/zolotoy-dev-production/releases/.deploy-production.lock. Manifest-verified rollback. SELECTEL_PRODUCTION.md historically says no prune before separate retention approval, stale relative active prune timer; reconcile before changes.
 
-**zolotoy.dev staging — Officialsayp/zolotoy-dev-frontend (история)**: scripts/selectel/remote.sh, /var/www/zolotoy-dev/releases/current, /var/www/zolotoy-dev/releases/.deploy.lock, release dirs, paired .metadata-<release ID>, possibly .incoming-<release ID>. SELECTEL_STAGING.md rollback/preserve old/failed candidates. Dot-prefix metadata not disposable.
+**zolotoy.dev staging — Officialsayp/zolotoy-dev-frontend (история)**: scripts/selectel/remote.sh, /var/www/zolotoy-dev/releases/current, /var/www/zolotoy-dev/releases/.deploy.lock, release dirs, paired .metadata-<release ID>, possibly .incoming-<release ID>. `docs/deployment/SELECTEL_STAGING.md` описывает rollback и сохранение старых/неуспешных кандидатов. Dot-prefix metadata not disposable.
 
 **Важно:** три различных lock names/users/layout/current/rollback. Не generic find -mtime -delete/one global prune. Lockfile existence не отсутствие running deploy. Cleanup reported acquired for two production sites, exact compatibility not independently established by truncated October script (December verified above). No add/change/manual trigger on this audit alone.
 

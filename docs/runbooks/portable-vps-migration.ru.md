@@ -43,18 +43,18 @@ Read-only output владельца; **evidence этого host only**, не ind
 - Loopback HTTPS SNI port443 matching subject/SAN/expiry всех пяти, **не** external DNS/network.
 - certbot.timer enabled; service Result=success exit0 без execution timestamp, automatic renewal/install не доказаны.
 - Legacy zolotoy-dev-certificate.timer disabled consistent with migration from lego; проверить coverage Certbot before decommission.
-- Offsite/check service Result=success 2026-10-30~21:19UTC — successful exits, **не existence/contents of fresh offsite/restore**.
+- Сервисы `maxzolotoy-offsite-backup.service` и `maxzolotoy-restic-check.service` сообщили Result=success 2026-10-30 около 21:19 UTC. Это подтверждает успешное завершение сервисов, **но не наличие/содержимое свежего offsite snapshot или успешное восстановление**.
 - maxzolotoy-config-backup.timer disabled. Newest /var/backups/maxzolotoy/config-*.tar.gz written 2026-10-30 00:02UTC до validity five certs~19:29UTC, не evidence post-migration. Не enable old; verify new job scope.
 - 2026-10-30 offsite logs four completions20:19,20:21,20:54,21:19UTC; latest Recovery set complete: 20261030T211925.555690Z bytes: 1402955, Offsite snapshot: cb709afa...; Restic full data check passed21:19:38. Stronger than exit, но coverage/actual command/isolated restore на тот момент unknown.
-- Current certbot.timer uses authenticator=webroot, webroot_path=/var/lib/letsencrypt all5. Confirm ACME path HTTP80, actual unattended renewal/reload.
+- Действовавший на момент наблюдения `certbot.timer` использует `authenticator = webroot` и `webroot_path = /var/lib/letsencrypt` для всех пяти имён. Подтвердите выдачу ACME challenge по HTTP на порту 80, фактическое автоматическое продление и reload.
 - Follow-up unit maxzolotoy-offsite-backup.service invokes /usr/local/sbin/maxzolotoy-offsite-backup last success2026-10-30 21:19UTC; maxzolotoy-config-backup.service /usr/local/sbin/maxzolotoy-config-backup no invocation start_time=[n/a]. New offsite contents not yet reviewed; logs not coverage proof.
-- Later nginx -T explicit location ^~ /.well-known/acme-challenge/ { root /var/lib/letsencrypt; ... } all5 HTTP hosts. Earlier negative grep incomplete. Configured ACME, **не public challenge or future renewal**.
+- Последующая проверка `sudo nginx -T` выявила явный location ^~ /.well-known/acme-challenge/ { root /var/lib/letsencrypt; ... } all5 HTTP hosts. Earlier negative grep incomplete. Configured ACME, **не public challenge or future renewal**.
 - Latest dir /var/backups/site-recovery/20261030T211925.555690Z/: recovery.tar.gz 1,402,955 bytes, manifest.json 2,113, systemd-unit-states.txt23,756, packages.tsv18,235. Earlier20:19/20:21/20:54. Package inventory only two newest. Local presence, **not contents/manifest semantics/perms/secrets/offsite fidelity**.
-- site-recovery.py funcs local/restic/offsite/rotate/lock and both paths. Names/path refs design, **не actual coverage**. Local tar plaintext secrets despite encrypted remote.
+- `/usr/local/sbin/site-recovery.py` содержит функции `local`, `restic`, `offsite`, `rotate`, `lock` и ссылки на оба пути backup. Names/path refs design, **не actual coverage**. Local tar plaintext secrets despite encrypted remote.
 
 ### Latest local archive verification (owner, 2026-10-31)
 
-- recovery.tar.gz at /var/backups/site-recovery/20261030T211925.555690Z/: compressed1,402,955; 426 regular files4,180,077 uncompressed. Classification Nginx15, Let's Encrypt39, systemd17, local scripts10, maxzolotoy37, zolotoy-dev-production219, firewall13, SSH14, **0 staging regular**. Categories may overlap/no symlinks, not full validation.
+- `/var/backups/site-recovery/20261030T211925.555690Z/recovery.tar.gz`: compressed1,402,955; 426 regular files4,180,077 uncompressed. Classification Nginx15, Let's Encrypt39, systemd17, local scripts10, maxzolotoy37, zolotoy-dev-production219, firewall13, SSH14, **0 staging regular**. Categories may overlap/no symlinks, not full validation.
 - Dir0700, four artifacts root-owned0600; conventional access restricted, private keys possible.
 - Manifest keys bytes, created, excludes, parent_directories, paths, schema, sha256, sites; contents/checksum not yet validated recovered.
 - gzip -t exact archive PASS; enumeration maxzolotoy37 regular+1 symlink, frontend219 regular+1 symlink, staging0/0/0. Stream integrity/presence, not destinations/hash/exact content/extraction.
@@ -69,9 +69,9 @@ site-recovery.py lines125–210:
 - check restic check --read-data consistent journal, main() /run/lock/site-recovery.lock.
 - Confirms guardrails and uploads, **not full DR**. local() body not supplied, scope review; staging absent.
 
-**Isolated remote restore PASS, owner 2026-10-31:** current VPS exact `cb709afa632b3cc78616c28f91dfadfc0b385235a503f9db73ed780e7b6fc03e` tag site-recovery-v1. Restic restore /var/backups/site-recovery/20261030T211925.555690Z to temp /var/tmp PASS four files, tar SHA-256 both restored/original local manifests, length, gzip -t, exit success cleanup. No intentional production paths/services/DNS change. Owner output, not independent remote inspection.
+**Isolated remote restore PASS, owner 2026-10-31:** current VPS exact `cb709afa632b3cc78616c28f91dfadfc0b385235a503f9db73ed780e7b6fc03e` tag site-recovery-v1. Изолированный `restic restore` каталога `/var/backups/site-recovery/20261030T211925.555690Z` во временный `/var/tmp` PASS four files, tar SHA-256 both restored/original local manifests, length, gzip -t, exit success cleanup. No intentional production paths/services/DNS change. Owner output, not independent remote inspection.
 
-**Proven:** encrypted offsite accessible from original host existing creds, named snapshot retrievable, internally consistent 4 files. **Unproven at checkpoint:** clean bootstrap/secrets after loss, tar extraction/install perms/symlinks, serving both sites, staging recreation, unattended renewal, replacement deploy, DNS/rollback. Temp deletion not crypto erasure. No restore /, production current changes or forget/prune.
+**Proven:** encrypted offsite accessible from original host existing creds, named snapshot retrievable, internally consistent 4 files. **Unproven at checkpoint:** clean bootstrap/secrets after loss, tar extraction/install perms/symlinks, serving both sites, staging recreation, unattended renewal, replacement deploy, DNS/rollback. Temp deletion not crypto erasure. Не восстанавливать в `/`, не менять production `current` и не выполнять `restic forget/prune` во время репетиции.
 
 Before portability verify actual Certbot definitions/schedule, authorized nondisruptive renewal test, backup inputs/latest offsite and isolated restore.
 
