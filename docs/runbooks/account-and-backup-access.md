@@ -71,6 +71,9 @@ least two authentication methods and secure offline recovery:
 
 ## D2 proposed credential separation, not yet deployed
 
+The [December 12 candidate permission matrix](d2-restic-s3-permission-plan.md)
+specifies scoped actions and the future test, cutover and rollback gates.
+
 The existing private Selectel S3 bucket has versioning enabled, no observed
 Object Lock/lifecycle policy, no public group ACL grants and no observed
 wildcard-principal Allow policy. These facts do not prove deletion resistance
