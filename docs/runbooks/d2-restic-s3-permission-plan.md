@@ -9,6 +9,17 @@ Object Lock off, and both service identities granted
 requests were sent during preparation. Credentials, policies and storage
 settings were untouched. [Provider and host evidence](operational-provider-recheck-2026-12-11.md)
 
+**Owner disposition (2026-12-12 MSK): deferred for the present two-static-site
+scope.** Retain this candidate as a future design, not an active work order.
+The owner accepted the residual risk of permanent version deletion by the
+currently broad S3 identities in exchange for preserving the working backup
+system and proportionate complexity. The existing repository, credentials,
+policies, versioning, Object Lock and schedules remain unchanged. No isolated
+IAM compatibility or denial tests have passed because they were not run.
+Revisit before introducing production databases, valuable customer/business
+data, additional operators, or materially increased recovery impact.
+[Current acceptance index](operational-acceptance.md).
+
 ## Permission matrix
 
 Use the existing project and separately named service users with the

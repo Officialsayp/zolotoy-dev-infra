@@ -7,7 +7,7 @@ domain-specific source of truth; historical runbooks remain evidence, not
 commands to replay. It is not a continuous health claim or security audit
 certificate. Check the actual state before any new operational change.
 
-**Current disposition (2026-12-12 MSK, reconciled after PR #40).** The
+**Current disposition (2026-12-12 MSK, owner scope decision).** The
 [provider and host recheck](operational-provider-recheck-2026-12-11.md)
 contains dated evidence from the owner-authorized console and host review.
 [SSH source assessment](vps-security-hardening.md#c1--ssh-source-restriction-assessment-2026-12-11-msk)
@@ -49,15 +49,21 @@ do not replay accepted checks as unfinished work.
   observed in Proton Mail and Telegram receipt confirmed by the owner.
   No deliberate production outage or full incident/recovery notification
   exercise. See [observability](../observability.md) and [provider evidence](operational-provider-recheck-2026-12-11.md).
-- **D2:** encrypted scheduled backup/full checks and independent local
-  restore accepted for the observed snapshot. Effective configuration
-  review found versioning on, Object Lock off and broad permissions
-  including s3:DeleteObjectVersion for both service identities. Protection
-  against permanent version deletion and independent provider custody
-  remain unproven. [Scoped permission plan](d2-restic-s3-permission-plan.md)
-  prepared in #40; isolated policy testing and production rollout are
-  separately gated, not executed. See [backups](../backups.md) and
-  [access review](account-and-backup-access.md).
+- **D2:** routine encrypted scheduled backup/full checks and independent
+  local restore accepted for the observed snapshot. **Additional S3 IAM
+  hardening deferred by the owner on 2026-12-12**, not implemented or
+  security-certified. For the two current static sites, preserve the
+  functioning backup system and avoid disproportionate change. The
+  residual risk is explicit: versioning is on, Object Lock is off, and
+  both service identities have s3:DeleteObjectVersion; compromise could
+  permanently destroy backup versions. GitHub retains site source and
+  infrastructure documentation but is not a complete server-state backup.
+  Preserve the [scoped permission plan](d2-restic-s3-permission-plan.md)
+  from #40 for future separately approved testing, especially before
+  production databases, valuable customer/business data, additional
+  operators, or a materially increased recovery impact. No changes to
+  the bucket, keys, retention or scheduled jobs. See [backups](../backups.md)
+  and [access review](account-and-backup-access.md).
 - **D3:** four active lineages and successful Certbot dry-run, existing
   renewal timer and reload hook; actual unattended issuance still pending.
   Legacy lego timer disabled. See [Certbot recovery](certbot-systemd-recovery.md).
@@ -74,7 +80,7 @@ do not replay accepted checks as unfinished work.
 - **E4:** partial account/scope verification only. On 2026-12-11 the owner
   excluded the account-password, MFA and account-recovery review from the
   remaining work; not verified or passed. Historical SSH key identification
-  remains a C1 owner decision; effective Selectel S3 IAM remains D2.
+  remains a C1 owner decision; additional Selectel S3 IAM hardening is deferred under D2.
 - **F1:** reviewed 11-file read-only drift baseline matches; not exhaustive
   IaC. See [manifest](../../inventory/web-vps-drift.json).
 - **F2:** dual-site Ansible bootstrap and idempotence in disposable Ubuntu
@@ -91,12 +97,16 @@ do not replay accepted checks as unfinished work.
   GitHub Actions/systemd/S3 integration, external cutover and timed RTO
   remain unverified, not passed. Both lab VMs removed. See
   [independent rehearsal](independent-recovery-rehearsal.md).
-- **F3:** review established a live dependency; retain Caddy package/state
-  and etc/caddy / var/lib/caddy. The current site-recovery.py requires
-  both paths and the retained migration rollback references Caddy. Disabled
-  legacy units do not prove removal eligibility. Any further cleanup first
-  requires a separate recovery-contract and rollback decision; do not
-  remove required files. See [provider evidence](operational-provider-recheck-2026-12-11.md).
+- **F3:** dependency review completed; retain the inactive Caddy package,
+  state and etc/caddy / var/lib/caddy for the present scope. The live
+  site-recovery.py requires both paths and the retained migration rollback
+  references Caddy. Cleanup would require changes to the archive and
+  rollback contracts without a demonstrated operational benefit. Retention
+  is the chosen non-destructive disposition under the proportionality
+  principle, not a claim that the files have been removed or are risk-free.
+  Keep legacy services/timers disabled; reassess if a verified security,
+  resource or recovery need arises. See
+  [provider evidence](operational-provider-recheck-2026-12-11.md).
 - **F4:** targeted gzip reduces eight initial JS/CSS assets by 63.63%
   after accessibility updates. Final six Lighthouse reports have no failed
   numeric accessibility audits. Saypix Performance 76/100/100, frontend
@@ -112,25 +122,23 @@ do not replay accepted checks as unfinished work.
 
 ## Next gates — current decision order
 
-1. **D2 (priority):** authorize a zero-additional-cost isolated provider
-   test scope with synthetic objects; prove the scoped backup/check and
-   independent read-only recovery policy, including denial of version
-   deletion and out-of-scope access. Use the reviewed [D2 plan](d2-restic-s3-permission-plan.md).
-   No live policy, credential, Object Lock, retention or backup change is
-   authorized by this index. Production cutover requires separate approval
-   after the isolated test succeeds.
-2. **D3:** observe actual scheduled Certbot issuance, public certificate
-   dates and reload evidence. A successful scheduled exit alone is not
-   issuance. Do not force renewal. **E2:** retain HSTS max-age=300 until
-   D3 passes and a separate HSTS decision is made.
-3. **F3:** retain recovery-critical legacy components until separately
-   approved changes to the archive and rollback contracts are tested.
-   No cleanup for its own sake. C1 source restriction is deferred until
-   stable access paths are established; no changes to SSH keys or egress.
-4. Final operational acceptance and periodic evidence-based maintenance.
-   E1 and D1 are accepted and not pending. E4 and an additional replacement
-   VPS rehearsal are excluded by owner decision, not passed. A recoverable
-   single host is not HA.
+1. **D3:** observe actual scheduled Certbot issuance, public certificate
+   dates and reload evidence. Reuse the read-only Dec 12 MSK baseline:
+   all four certificates issued Oct 30, 2026, expire Jan 28, 2027, timer
+   active and last observed service exit successful. The baseline does
+   not prove renewal. Inspect certbot.service, certbot.timer and the
+   actual public certificate chain, not the disabled legacy
+   zolotoy-dev-certificate.service/timer. No forced issuance.
+2. **E2:** retain HSTS max-age=300 until D3 passes; then review a
+   proportionate staged increase with a rollback plan. No includeSubDomains
+   or preload assumed. Do not change HSTS while D3 is pending.
+3. Final operational acceptance and periodic evidence-based maintenance.
+   E1 and D1 are accepted; C1 is accepted in the existing access design.
+   D2 additional IAM hardening is owner-deferred, and F3 retention is the
+   non-destructive disposition. E4 and an additional replacement VPS
+   rehearsal are excluded by owner decision, not passed. A recoverable
+   single host is not HA. Record the remaining risks, not an unconditional
+   guarantee of security or availability.
 
 
 No new paid resource, backend deployment, production configuration or
