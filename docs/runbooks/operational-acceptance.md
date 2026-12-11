@@ -5,6 +5,13 @@ domain-specific source of truth; historical runbooks remain evidence, not
 commands to replay. It is not a continuous health claim or security audit
 certificate. Check the actual state before any new operational change.
 
+**Latest provider and host evidence (2026-12-11).** See
+[production operational recheck](operational-provider-recheck-2026-12-11.md)
+for the post-merge CI result, VDS firewall scope, S3 IAM and version-deletion
+findings, notification delivery gate, DNSSEC and TLS observations, and
+legacy cleanup prerequisites. The dated entries below preserve the earlier
+observations.
+
 ## Scope and accepted work
 
 - **SEO and maintenance:** bilingual HTML/Markdown, llms.txt, canonical
