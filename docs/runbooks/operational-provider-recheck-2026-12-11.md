@@ -4,6 +4,35 @@ Observed 2026-12-11 UTC / MSK through the authorized Selectel and Cloudflare
 sessions, Gateway SSH, HetrixTools API, and public DNS/HTTPS probes. See the
 [acceptance index](operational-acceptance.md) for historical evidence.
 
+## Owner confirmation and read-only host review — 2026-12-11 MSK
+
+- **D1 accepted.** The owner confirmed receipt of the Telegram test.
+  HetrixTools acknowledged both test sends. The Email test was observed in
+  Proton Mail and Telegram receipt was confirmed separately by the owner.
+- **C1.** The UFW `before`, `after` and `user` files for both IPv4 and
+  IPv6 under `/etc/ufw` were present and owned by `root:root` with mode
+  `0640`. Both `sudo -n ufw status verbose` and
+  `sudo -n nft list ruleset` required interactive authentication. Effective
+  rules and any redundancy remain unverified. No rules were changed.
+- **F3.** `zolotoy-dev-certificate.service` points to
+  `/usr/local/libexec/zolotoy-dev/renew-certificate`. Its source references
+  both `/usr/local/libexec/zolotoy-dev/lego` and `install-certificate`.
+  The `lego` file exists as a root-owned, statically linked x86-64 executable
+  outside the usual executable paths, with no package ownership returned
+  by `dpkg-query -S`. Both scripts contain Caddy references. The legacy
+  certificate, config-backup and release-cleanup timers were inactive and
+  disabled. The current Certbot and release-prune timers remained scheduled.
+  In a bounded inspection of readable systemd, cron, Nginx, renewal-hook and
+  libexec files, references to the legacy certificate chain were confined
+  to its unit and helpers.
+- **F3 recovery boundary.** The retained October 30 migration rollback
+  script enables and starts Caddy using the retained configuration and state.
+  Keep that rollback dependency protected. The root-owned backup, Restic
+  check and retention wrappers still require privileged inspection before
+  declaring the legacy files safe to remove. The wrappers were inspected
+  for metadata only. No scripts or binaries were run, and the VPS
+  configuration was untouched.
+
 ## Follow-up — 2026-12-11 MSK
 
 - **C1.** The owner SSH login could read the persistent UFW defaults.
@@ -13,7 +42,8 @@ sessions, Gateway SSH, HetrixTools API, and public DNS/HTTPS probes. See the
   `/etc/ufw/user6.rules` still require privileged read access.
 - **D1.** HetrixTools returned `Notification Sent.` once for Email and once
   for Telegram using `Default Contact`. Proton Mail showed the received
-  `Test Email Notification` at 16:45 MSK. Telegram receipt remains unverified.
+  `Test Email Notification` at 16:45 MSK. Telegram receipt was still pending
+  at that point.
   The contact editor was closed without saving. The test did not interrupt
   any monitor or heartbeat.
 - **E1.** Both queried `.dev` parent servers returned DS for `zolotoy.dev`
