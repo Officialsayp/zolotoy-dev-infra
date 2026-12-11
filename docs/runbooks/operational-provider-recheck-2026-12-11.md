@@ -4,6 +4,38 @@ Observed 2026-12-11 UTC / MSK through the authorized Selectel and Cloudflare
 sessions, Gateway SSH, HetrixTools API, and public DNS/HTTPS probes. See the
 [acceptance index](operational-acceptance.md) for historical evidence.
 
+## Follow-up — 2026-12-11 MSK
+
+- **C1.** The owner SSH login could read the persistent UFW defaults.
+  `ufw.service` was active/enabled, `nftables.service` inactive/disabled,
+  `ENABLED=yes` and `IPV6=yes`. Configured policies were input DROP, output
+  ACCEPT and forward DROP. The live rule set and `/etc/ufw/user.rules` and
+  `/etc/ufw/user6.rules` still require privileged read access.
+- **D1.** HetrixTools returned `Notification Sent.` once for Email and once
+  for Telegram using `Default Contact`. Proton Mail showed the received
+  `Test Email Notification` at 16:45 MSK. Telegram receipt remains unverified.
+  The contact editor was closed without saving. The test did not interrupt
+  any monitor or heartbeat.
+- **E1.** Both queried `.dev` parent servers returned DS for `zolotoy.dev`
+  (key tag 2371, algorithm 13, digest type 2). The computed SHA-256 digest of
+  the KSK matched the DS. `1.1.1.1` and `8.8.8.8` returned DS, DNSKEY, A
+  and MX with AD. Cloudflare displayed the DNSSEC protection confirmation.
+  The second domain still offered **Enable DNSSEC**, so it was enabled once
+  in the existing Safari session and initially showed **Pending**.
+- **E1 after activation.** At 18:50 MSK both `a.gtld-servers.net` and
+  `b.gtld-servers.net` returned DS for `maxzolotoy.com` (key tag 2371,
+  algorithm 13, digest type 2). Both Cloudflare authorities returned DNSKEY
+  and RRSIG(DNSKEY). `1.1.1.1` and `8.8.8.8` returned A and Proton MX
+  with RRSIG and AD. All four public HTTPS hostnames returned HTTP 200 after
+  redirects with TLS verification. The public DNSSEC validation gate passed
+  for both domains. No parallel automation was added.
+- **D3 / E2 and F3.** The owner SSH login did not provide non-interactive
+  sudo, observable Certbot journal history, or access to the protected
+  backup/check and retention wrappers. The actual unattended renewal and
+  legacy dependency review remain open.
+
+The observations below describe the earlier baseline.
+
 ## Repository
 
 [PR #33](https://github.com/Officialsayp/zolotoy-dev-infra/pull/33) and
