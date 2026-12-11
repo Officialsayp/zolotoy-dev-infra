@@ -4,6 +4,54 @@ Observed 2026-12-11 UTC / MSK through the authorized Selectel and Cloudflare
 sessions, Gateway SSH, HetrixTools API, and public DNS/HTTPS probes. See the
 [acceptance index](operational-acceptance.md) for historical evidence.
 
+## Privileged read-only evidence — 2026-12-11 MSK
+
+The owner ran the read-only collector in the existing administrative shell
+on `maxzolotoy-origin` and supplied its output. This update resolves the
+firewall read-access gap and verifies the current recovery script's Caddy
+path dependency.
+
+### C1 — effective firewall rules
+
+UFW was active with low logging. Its explicit user rules were inbound
+TCP 22 (OpenSSH), 80 and 443 from anywhere for both IPv4 and IPv6. UFW
+reported incoming deny, outgoing allow and routed filtering disabled.
+Both iptables frontends reported `nf_tables`. The live IPv4 and IPv6
+`filter` base chains had INPUT drop, OUTPUT accept and FORWARD drop
+policies, each with six jumps into UFW chains. The collector reported no
+additional base-chain hooks and did not expand every UFW built-in rule.
+
+The three port numbers match the observed listeners and duties: SSH for
+administration and CI/CD, HTTP for redirects and ACME HTTP-01, and HTTPS
+for the sites. No additional inbound user port or duplicate rule within
+an address family was found. The SSH rule is open to any source and the
+default egress policy is allow. Narrowing those permissions still
+requires evidence of the full owner/CI SSH source set and outbound
+dependencies, plus the previously recorded rollback safeguards. The
+earlier interface observation showed link-local IPv6 only. UFW's IPv6
+rules are independent of Internet IPv6 reachability. No firewall rules
+were changed.
+
+### F3 — live recovery and legacy scripts
+
+- The live `/usr/local/sbin/site-recovery.py` hash matches the
+  [December 10 reviewed version](../backups.md#expanded-configuration-recovery-scope--2026-12-10-d21).
+  Both `etc/caddy` and `var/lib/caddy` appear in `BASE_PATHS` at line 22
+  and in the required inputs at line 67. Removing either directory can
+  break Recovery Set generation with this version.
+- The protected config-backup, offsite-backup and Restic-check wrappers
+  each reference `site-recovery.py` at line 2. Earlier systemd evidence
+  shows offsite backup and Restic check remain scheduled. The wrapper
+  matches are static references. The owner did not execute any wrapper
+  during collection.
+- Both legacy certificate helpers retain Caddy references and the old
+  renewal helper refers to `lego` and `install-certificate`. Neither
+  release-cleanup script matched the selected legacy references. This
+  bounded search does not establish that either script is safe to remove.
+  The live migration rollback script still references Caddy. Retain the
+  required Caddy paths and preserve the rollback package and state until
+  the recovery and rollback contracts are separately reviewed.
+
 ## Owner confirmation and read-only host review — 2026-12-11 MSK
 
 - **D1 accepted.** The owner confirmed receipt of the Telegram test.
