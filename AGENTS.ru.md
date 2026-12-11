@@ -106,4 +106,4 @@ Terraform validation только при введении Terraform. Честн�
 
 ## Языки документации
 
-Оригиналы English и соответствующие Russian *.ru.md. Сохранять commands, paths, code, identifiers, dated evidence, safety gates. Переводы не независимые операционные authority; сверять original runbooks и current evidence до apply. Обновлять оба языка вместе, явно маркировать untranslated docs в README.ru.md. Не переносить private handoff/secrets.
+Оригиналы English и соответствующие Russian *.ru.md. Сохранять commands, paths, code, identifiers, dated evidence, safety gates. Переводы не независимые операционные authority; сверять original runbooks и current evidence до apply. Обновлять оба языка вместе, сохранять успешную проверку наличия обеих языковых версий. Не переносить private handoff/secrets.

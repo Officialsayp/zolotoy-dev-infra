@@ -49,6 +49,18 @@ for rel in REQUIRED:
         fail(f'missing required file: {rel}')
 
 errors = []
+# Human-readable documentation is maintained in English/Russian pairs.
+# Limit the scope to repository-owned documentation, not installed dependencies.
+doc_paths = {ROOT / 'README.md', ROOT / 'AGENTS.md',
+             ROOT / '.github/pull_request_template.md'}
+doc_paths.update((ROOT / 'docs').rglob('*.md'))
+for original in sorted(doc_paths):
+    if original.name.endswith('.ru.md'):
+        counterpart = original.with_name(original.name.removesuffix('.ru.md') + '.md')
+    else:
+        counterpart = original.with_name(original.stem + '.ru.md')
+    if not counterpart.is_file():
+        errors.append(f'{original.relative_to(ROOT)}: missing language counterpart: {counterpart.relative_to(ROOT)}')
 for md in ROOT.rglob('*.md'):
     text = md.read_text(encoding='utf-8')
     if not text.endswith('\n'):

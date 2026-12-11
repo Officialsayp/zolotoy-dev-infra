@@ -68,37 +68,40 @@ Selectel Container Registry (cr.selcloud.ru/<registry>/...) — предпочт
 
 - [Индекс приёмки и оставшиеся этапы](docs/runbooks/operational-acceptance.ru.md)
 - [Независимая репетиция восстановления](docs/runbooks/independent-recovery-rehearsal.ru.md)
-- [Recovery health monitoring — EN](docs/runbooks/recovery-health.md)
-- [Account security и backup deletion resistance — EN](docs/runbooks/account-and-backup-access.md)
+- [Recovery health monitoring](docs/runbooks/recovery-health.ru.md)
+- [Account security и backup deletion resistance](docs/runbooks/account-and-backup-access.ru.md)
 - [CSP/HSTS и drift](docs/runbooks/e2-security-drift.ru.md)
-- [Performance/accessibility audit — EN](docs/runbooks/public-web-performance.md)
+- [Performance/accessibility audit](docs/runbooks/public-web-performance.ru.md)
 - [Архитектура](docs/architecture.ru.md)
 - [Модель окружений](docs/environments.ru.md)
 - [План развёртывания](docs/deployment-plan.ru.md)
-- [Security baseline — EN](docs/security.md)
-- [VPS security hardening — EN](docs/runbooks/vps-security-hardening.md)
-- [Nginx default-reject — EN](docs/runbooks/nginx-default-reject.md)
-- [Observability — EN](docs/observability.md)
-- [Backup/restore — EN](docs/backups.md)
-- [Bootstrap Selectel — EN](docs/runbooks/bootstrap-selectel.md)
-- [Ansible bootstrap — EN](docs/runbooks/web-vps-bootstrap.md)
-- [Offline archive validation — EN](docs/runbooks/recovery-archive-staging.md)
-- [Reviewed Nginx restore — EN](docs/runbooks/nginx-reviewed-restore.md)
-- [Certbot/systemd recovery — EN](docs/runbooks/certbot-systemd-recovery.md)
-- [Restic wrapper dependency review — EN](docs/runbooks/restic-wrapper-dependency-review.md)
-- [Independent macOS restore — EN](docs/runbooks/independent-macos-restic-restore.md)
-- [Read-only VPS audit — EN](docs/runbooks/current-vps-operational-check.md)
-- [Release retention review — EN](docs/runbooks/release-retention-audit.md)
+- [Security baseline](docs/security.ru.md)
+- [VPS security hardening](docs/runbooks/vps-security-hardening.ru.md)
+- [Nginx default-reject](docs/runbooks/nginx-default-reject.ru.md)
+- [Observability](docs/observability.ru.md)
+- [Backup/restore](docs/backups.ru.md)
+- [Bootstrap Selectel](docs/runbooks/bootstrap-selectel.ru.md)
+- [Ansible bootstrap](docs/runbooks/web-vps-bootstrap.ru.md)
+- [Offline archive validation](docs/runbooks/recovery-archive-staging.ru.md)
+- [Reviewed Nginx restore](docs/runbooks/nginx-reviewed-restore.ru.md)
+- [Certbot/systemd recovery](docs/runbooks/certbot-systemd-recovery.ru.md)
+- [Restic wrapper dependency review](docs/runbooks/restic-wrapper-dependency-review.ru.md)
+- [Independent macOS restore](docs/runbooks/independent-macos-restic-restore.ru.md)
+- [Read-only VPS audit](docs/runbooks/current-vps-operational-check.ru.md)
+- [Release retention review](docs/runbooks/release-retention-audit.ru.md)
 - [Версии пакетов VPS](inventory/web-vps-observed-packages.yaml)
 - [Deployment runbook](docs/runbooks/deploy.ru.md)
 - [Rollback runbook](docs/runbooks/rollback.ru.md)
-- [Portable VPS migration — EN](docs/runbooks/portable-vps-migration.md)
+- [Portable VPS migration](docs/runbooks/portable-vps-migration.ru.md)
 - [ADR](docs/adr/README.ru.md)
 - [Источники](docs/references.ru.md)
 - [Инвентарь сервисов](inventory/services.yaml)
 - [Шаблон PR](.github/pull_request_template.ru.md)
 
-Ссылки с отметкой EN ведут к пока непереведённым оригиналам; не являются готовыми русскими версиями. Правила AGENTS.md также пока на английском.
+- [Вывод публичного staging](docs/runbooks/retire-selectel-staging.ru.md)
+- [Инструкции агентам](AGENTS.ru.md)
+
+Все 36 исходных Markdown-документов имеют русскую и английскую версии. Исторические даты и границы доказательств сохраняются; оригинальные операционные документы остаются источниками истины.
 
 ## Проверка
 
@@ -121,7 +124,7 @@ git diff --check
 
 ## Секреты не хранятся в Git
 
-Не коммитьте production .env, SSH private keys, JWT signing keys, DB passwords, registry tokens, backup credentials или TLS private keys. См. [security](docs/security.md).
+Не коммитьте production .env, SSH private keys, JWT signing keys, DB passwords, registry tokens, backup credentials или TLS private keys. См. [политика безопасности](docs/security.ru.md).
 
 ## Лицензия
 

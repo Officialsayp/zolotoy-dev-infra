@@ -118,6 +118,9 @@ first production workflow is added.
 - [ADRs](docs/adr/README.md)
 - [Research references](docs/references.md)
 - [Service inventory](inventory/services.yaml)
+- [Retired public staging](docs/runbooks/retire-selectel-staging.md)
+- [Agent instructions](AGENTS.md)
+- [PR template](.github/pull_request_template.md)
 
 ## Verification
 
@@ -150,4 +153,4 @@ No license is included yet because reuse terms have not been chosen explicitly.
 
 ## Documentation languages / Языки документации
 
-Russian navigation: [README.ru.md](README.ru.md). The Russian index explicitly labels documents that remain English-only. / Русский индекс явно отмечает ещё не переведённые файлы. Maintain paired translations; this batch does not replace operational originals or assert complete translation coverage.
+All 36 original Markdown documents have Russian counterparts. Russian navigation: [README.ru.md](README.ru.md). English originals remain authoritative; update both versions together. The documentation checker verifies that every documentation pair is present. / Все 36 исходных Markdown-документов доступны на обоих языках.

@@ -140,4 +140,4 @@ rules here and detailed procedures under `docs/`.
 
 ## Documentation languages
 
-Maintain original English technical documentation and matching Russian `*.ru.md` companions. Preserve commands, paths, code, identifiers, dated evidence and safety gates. Translations are not independent operational authorities; review original runbooks and current evidence before applying changes. Update both languages together, and explicitly label untranslated documents in README.ru.md. Do not copy private handoff material or secrets into translations.
+Maintain original English technical documentation and matching Russian `*.ru.md` companions. Preserve commands, paths, code, identifiers, dated evidence and safety gates. Translations are not independent operational authorities; review original runbooks and current evidence before applying changes. Update both languages together, and keep the paired-document coverage check passing. Do not copy private handoff material or secrets into translations.
