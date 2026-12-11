@@ -6,6 +6,14 @@ length and GZIP integrity checks PASS. This test required no connection to the
 source VPS. **This is not a clean-host or cross-provider website rebuild.**
 The owner has deferred replacement-VPS testing until a second host exists.
 
+**2026-12-11 update:** Independent Mac retrieval of the exact Dec 10 post-gzip
+Recovery Set and selected-file recovery in isolated local ARM64 and x86_64
+Ubuntu VMs passed. The owner accepted the local scope and excluded a further
+replacement VPS rehearsal. The snapshot predates the final accessibility
+releases. See [local recovery evidence](runbooks/independent-recovery-rehearsal.md).
+Effective S3 IAM, deletion resistance and independent provider copy remain
+unproven; no changes to the working repository are authorized by this result.
+
 ## Confirmed website recovery baseline (owner-supplied evidence)
 
 - The existing `/usr/local/sbin/site-recovery.py` creates a manifest-protected local recovery

@@ -1,6 +1,6 @@
 # Operational acceptance index — static production sites
 
-Observed 2026-12-10 UTC / 2026-12-11 MSK. This index points to the
+Observed 2026-12-10 UTC / 2026-12-11 MSK; local recovery and documentation acceptance updated 2026-12-11. This index points to the
 domain-specific source of truth; historical runbooks remain evidence, not
 commands to replay. It is not a continuous health claim or security audit
 certificate. Check the actual state before any new operational change.
@@ -54,8 +54,10 @@ certificate. Check the actual state before any new operational change.
   See [E2 drift](e2-security-drift.md).
 - **E3:** resource observation showed no evidence requiring swap, tariff
   increase or extra services. Review if OOM, storage or pressure changes.
-- **E4:** partial account/scope verification only; owner MFA/recovery,
-  historical key identification, effective Selectel IAM still open.
+- **E4:** partial account/scope verification only. On 2026-12-11 the owner
+  excluded the account-password, MFA and account-recovery review from the
+  remaining work; not verified or passed. Historical SSH key identification
+  remains a C1 owner decision; effective Selectel S3 IAM remains D2.
 - **F1:** reviewed 11-file read-only drift baseline matches; not exhaustive
   IaC. See [manifest](../../inventory/web-vps-drift.json).
 - **F2:** dual-site Ansible bootstrap and idempotence in disposable Ubuntu
@@ -63,9 +65,15 @@ certificate. Check the actual state before any new operational change.
   local Restic fixture round trip, nine new tests and isolated Nginx
   serving (24 HTTP/TLS responses, two rejected TLS names) accepted.
   The latter used synthetic archive and test cert on the source host.
-  Independent current snapshot, actual replacement host, production TLS,
-  systemd/backup/CI rebind and timed RTO remain open.
-  See [independent rehearsal](independent-recovery-rehearsal.md).
+  On 2026-12-11 independent Mac retrieval of the exact post-gzip Dec 10
+  Recovery Set passed. Local isolated Ubuntu ARM64 and x86_64 recovery,
+  28/28 ARM64 and 46 cumulative x86_64 HTTP/TLS checks, x86_64 Ansible
+  idempotence, local deploy/rollback and 152-file byte comparison passed.
+  **Accepted in the owner's agreed local scope; no further replacement VPS
+  rehearsal authorized.** Real production TLS, provider console, new-host
+  GitHub Actions/systemd/S3 integration, external cutover and timed RTO
+  remain unverified, not passed. Both lab VMs removed. See
+  [independent rehearsal](independent-recovery-rehearsal.md).
 - **F3:** legacy cleanup deferred; no arbitrary deletion of inactive
   service configs or rollback material.
 - **F4:** targeted gzip reduces eight initial JS/CSS assets by 63.63%
@@ -74,20 +82,28 @@ certificate. Check the actual state before any new operational change.
   99/99/99; other three categories 100 in all runs. Unknown isolated TBT
   outlier is not grounds for more changes. See [public audit](public-web-performance.md).
 
+- **Documentation:** EN/RU acceptance completed for 92/92 document positions
+  across the five repositories (including bilingual README files counted once).
+  Frontend #52, Saypix #65, infra #30/#31/#32, umbrella #3 and the earlier
+  backend documentation changes are merged. Applicable CI passed. This is
+  structural/technical and targeted semantic acceptance, not independent
+  exhaustive linguistic certification.
+
 ## Next gates
 
-1. Independent exact current Recovery Set retrieval on trusted encrypted Mac
-   without source-host credentials. Use the reviewed new rehearsal tool.
-2. Validate independent backup custody and IAM in a disposable repository;
-   separate routine/recovery/admin roles and prove recovery from deletion
-   without risking production backups.
-3. Rehearse on isolated clean Ubuntu with separately approved host/budget:
-   real trusted TLS, owner access, package/module/service dependencies,
-   release activation, deployment/rollback, backup and monitoring, RPO/RTO.
-4. Complete owner account security, provider firewall and external DNSSEC/TLS
-   lifecycle gates; increase HSTS only after separate acceptance.
-5. Periodic evidence-based operations. Do not equate recoverable single host
-   with HA or promise uninterrupted service during provider failure.
+1. Read-only provider firewall and listening-port audit (C1); historical
+   owner SSH keys require identification, not automatic rotation/removal.
+2. Validate S3 IAM and deletion resistance (D2); any disposable repository,
+   test writes or policy changes require separate authorization. Do not
+   risk production backups or assume versioning provides immutability.
+3. Check monitor notification delivery (D1) without interrupting production.
+4. Complete sequential DNSSEC validation (E1) and observe actual unattended
+   TLS renewal (D3); increase HSTS only after separate acceptance (E2).
+5. Review legacy cleanup (F3) before any deletion; preserve recovery material.
+6. Periodic evidence-based operations and final operational acceptance. The
+   additional replacement-VPS rehearsal and account-security review are
+   excluded by owner decision, not passed. Do not equate a recoverable
+   single host with HA or promise uninterrupted service during provider failure.
 
 No new paid resource, backend deployment, production configuration or
 credential change is introduced by this documentation.

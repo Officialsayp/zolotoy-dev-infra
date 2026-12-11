@@ -25,6 +25,16 @@ Related source-of-truth documents:
 
 These documents include historical Caddy instructions and later Nginx profiles. **Which web server and certificate renewal mechanism are actually active must be read from the existing VPS**; repository files alone do not prove installed state.
 
+**2026-12-11 update — local scope accepted:** independent retrieval of the exact
+Dec 10 post-gzip Recovery Set, isolated local Ubuntu ARM64/x86_64 recovery
+of both sites, local deploy/rollback and separate local Restic round trip
+passed. See [dated local evidence](independent-recovery-rehearsal.md).
+The owner excluded further replacement VPS testing; both lab VMs removed.
+The dated observations below are historical. A real external replacement,
+public TLS/DNS cutover and new-host production CI/systemd/S3 integration
+remain unverified. Do not repeat the lab or procure another VPS without
+a new owner decision.
+
 ## Current recovery entry point (2026-12-10 UTC)
 
 Use the [operational acceptance index](operational-acceptance.md) and
