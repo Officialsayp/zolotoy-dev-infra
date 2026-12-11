@@ -107,3 +107,70 @@ certificate. Check the actual state before any new operational change.
 
 No new paid resource, backend deployment, production configuration or
 credential change is introduced by this documentation.
+
+## Read-only operational recheck (2026-12-11 UTC)
+
+The accepted local DR documentation is in main (PR #33). The following
+observations are a dated recheck, not authorization to change production:
+
+- **C1:** unprivileged network inspection found only TCP 22, 80 and 443
+  bound to wildcard addresses; DNS and Chrony sockets were loopback-only.
+  The public interface had global IPv4 and link-local IPv6, not global IPv6.
+  These are listening-socket facts, not an external port scan or provider
+  firewall proof. Reading the host firewall policy was denied without root.
+  No privilege expansion or firewall change was attempted. The Selectel
+  server port and security-group/filtering configuration still need
+  authorized provider-console inspection. A router firewall does not
+  filter direct public IP traffic; see [Selectel security groups](https://docs.selectel.ru/en/cloud-servers/security-groups/about/about-security-groups/).
+- **D1:** all nine HetrixTools monitors were active and UP; every monitor
+  used the same contact list with email and Telegram configured. The
+  recovery heartbeat was UP. This is not evidence that a specific alert
+  reached either channel. Use the provider's [test notification](https://docs.hetrixtools.com/create-a-contact-list/)
+  control for each channel without disturbing production monitoring.
+  A full incident/recovery notification exercise remains unperformed.
+- **D2:** systemd reported successful offsite backup at 01:34:12 UTC
+  on Dec 11, latest full Restic check at 20:03:31 UTC on Dec 10, and
+  recovery health at 12:45:13 UTC on Dec 11. The backup, check and health
+  timers were active/enabled, and no failed units were listed. This is
+  service-status evidence, not inspection of a new exact snapshot.
+  No current Selectel IAM/bucket-policy access was available for independent
+  verification. Versioning is not immutability; the earlier deletion
+  resistance plan still requires separate provider/test-scope approval.
+- **D3:** certbot.timer active/enabled; certbot.service last exited
+  successfully at 01:29:36 UTC on Dec 11. All four public HTTPS hostnames
+  had valid certificates and expected HTTP status/redirect responses.
+  All certificates were issued on Oct 30, 2026 and expire on Jan 28, 2027;
+  no subsequent issuance was observed. The legacy lego-based timer
+  remains inactive/disabled. A successful scheduled service run is not
+  necessarily a renewal. Observe certbot.service and the actual certificate
+  dates/reload evidence; no forced issuance or legacy timer enablement.
+- **E1:** both Cloudflare zones active, but DNSSEC zolotoy.dev pending
+  (key tag 2371, algorithm 13, digest type 2); maxzolotoy.com disabled.
+  Two authoritative parent .dev servers returned NOERROR with no DS.
+  Both child authoritative servers returned DNSKEY and RRSIG.
+  Two validating resolvers returned NOERROR A/MX answers without AD
+  for zolotoy.dev; both domains' Proton MX records resolved. Public RDAP
+  identified Cloudflare Registrar for both domains and delegationSigned
+  false. Four current HTTPS hostnames responded with TLS verification.
+  This is a signed child without a validated parent chain. Cloudflare
+  Registrar [documents automatic CDS/CDNSKEY submission taking one to two days](https://developers.cloudflare.com/registrar/get-started/enable-dnssec/).
+  Continue the existing sequential monitoring; do not activate the second
+  domain, disable/re-enable the first, or change records while this gate
+  is pending.
+- **F3:** Nginx active/enabled; Caddy 2.11.7 installed but inactive/disabled,
+  and its historical config paths present. No lego package was listed;
+  two standard executable paths were absent or not accessible. The legacy
+  certificate, config-backup and Saypix release-cleanup timers were loaded
+  but inactive/disabled. The replacement site-releases-prune timer was
+  active/enabled. Bounded reverse unit-dependency inspection showed no
+  dependents for the reviewed legacy units; active Nginx/Certbot/backup/
+  check/health/retention units had no matching direct dependency properties.
+  The non-privileged APT removal simulation proposed only removing Caddy
+  (one package, no install/upgrade). This does not prove absence of
+  references inside scripts, archived recovery material, or owner rollback
+  requirements. Review those before separate removal approval. No actual
+  packages, units, files, release directories or quarantined data removed.
+
+E4 remains excluded; E2 HSTS increase remains deferred until the TLS
+lifecycle gate is accepted. No new resource, credentials, DNS, production
+configuration, S3 object or retention rule was changed during this recheck.
