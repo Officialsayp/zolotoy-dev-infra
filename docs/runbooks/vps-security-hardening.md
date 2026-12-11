@@ -124,3 +124,58 @@ Clock sync and actual journal/syslog delivery were verified; no new denials
 for either daemon during acceptance. No custom Nginx/SSH profile or new
 Fail2ban service was introduced. No swap or firewall changes were justified.
 See [recovery health](recovery-health.md) for the independent backup monitor.
+## C1 — SSH source restriction assessment (2026-12-11 MSK)
+
+**Decision.** Retain the current TCP 22 allowance under the existing
+deployment and access design. No reliable source allowlist is established
+for all required clients. This assessment did not change the VPS or
+trigger deployments.
+
+| Required client | Observed path | Source constraint |
+| --- | --- | --- |
+| Owner | A fresh key-only login as `maxim` reached the VPS on TCP 22. The server reported the source IPv4 in `SSH_CONNECTION`. | One observed egress address, recorded privately. Address stability and an alternate owner network were not verified. |
+| Gateway | A fresh read-only Gateway job in `europe` authenticated as `gateway-audit` on TCP 22. The server-reported IPv4 matched Gateway's current `connectFrom` value. | Gateway reports `region_shared` and says these addresses can change without notice. Its reported IPv6 range was not the observed path. |
+| Saypix production | The [direct-origin workflow](https://github.com/Officialsayp/saypix/blob/8d1703683b465cac01c5710bd0ff8f774f54c2da/.github/workflows/deploy-direct-origin.yml) uses `ubuntu-latest` and invokes [SSH in its release script](https://github.com/Officialsayp/saypix/blob/8d1703683b465cac01c5710bd0ff8f774f54c2da/scripts/release.py). The [observed successful deploy job](https://github.com/Officialsayp/saypix/actions/runs/48778840753/job/149961855562) used the standard GitHub Actions runner group. | Dynamic shared GitHub-hosted egress. |
+| zolotoy.dev production | The [Selectel production workflow](https://github.com/Officialsayp/zolotoy-dev-frontend/blob/deb6b2f37048efb7cd08c2ee76b5c09fac0dbbc0/.github/workflows/deploy-selectel-production.yml) uses `ubuntu-latest` and its [deployment script](https://github.com/Officialsayp/zolotoy-dev-frontend/blob/deb6b2f37048efb7cd08c2ee76b5c09fac0dbbc0/scripts/selectel/deploy-production.sh) uses SSH/SCP. The [observed successful deploy job](https://github.com/Officialsayp/zolotoy-dev-frontend/actions/runs/48777884183/job/149962265218) used the standard GitHub Actions runner group. | Dynamic shared GitHub-hosted egress. |
+
+The GitHub Meta API `actions` list contained 5,622 IPv4 and 2,728 IPv6
+prefixes at the time of this assessment. GitHub updates the list weekly and
+discourages using it as an allowlist. It covers shared runners rather than
+the two production jobs. Individual CI source addresses were not recovered
+from the SSH journal. Even a historical match would not guarantee the next
+job's source. [GitHub-hosted runner IP addresses](https://docs.github.com/en/actions/reference/runners/github-hosted-runners#ip-addresses)
+
+The live UFW evidence has TCP 22 open on both families. The only observed
+external address family on the host was IPv4, and both fresh connections
+used it. The SSH listener also binds IPv6. Keep the existing key-based
+access and account restrictions while the source constraint remains open.
+[Effective firewall evidence](operational-provider-recheck-2026-12-11.md)
+
+### Conditional migration and rollback
+
+1. Establish verified stable egress or an explicitly approved independent
+   access path for the owner, Gateway and both production jobs before
+   scheduling a firewall change. Verify new connections from those paths.
+   Record the exact approved IPv4/IPv6 sources privately.
+2. Verify the Selectel console remains usable independently of SSH. Keep
+   a console and a known-good owner SSH session open. Capture UFW numbered
+   rules, kernel rules and a private copy of `/etc/ufw` and
+   `/etc/default/ufw` with ownership and modes. Prepare and independently
+   arm a timed rollback that restores the saved UFW configuration, reloads
+   UFW and verifies the original IPv4 and IPv6 OpenSSH allowances. Keep the
+   same recovery procedure available from the console.
+3. Use UFW dry-run to review the candidate. Install the exact source
+   allowances before removing the broad OpenSSH allowances. Preserve all
+   other rules. A connection made while the broad allowance still exists
+   does not verify that a narrow rule matched.
+4. With rollback armed, verify new owner and Gateway logins, approved
+   production-equivalent SSH/SCP connectivity for both deploy identities,
+   rejection of a test source outside the allowlist, and public HTTP(S).
+   Confirm that the actual deployment gates pass through the new paths
+   within the rollback window. Reusing an established SSH session does not
+   verify new access. Cancel rollback only after all checks pass. On a
+   failure, restore the saved UFW state immediately or let the timer do so,
+   then verify the original access paths.
+
+[Ubuntu UFW documentation](https://ubuntu.com/server/docs/firewalls/) and
+[Selectel VDS console](https://docs.selectel.ru/vds-servers/manage/connect-to-server/)
