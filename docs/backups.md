@@ -231,3 +231,9 @@ archive verification on the original VPS, not independent off-host recovery or
 full replacement-host installation. Later ordinary releases are covered by
 the existing scheduled backup mechanism; this evidence applies to the specific
 observed snapshot only.
+
+## D2 — current scope and post-TLS/HSTS backup gate (2026-12-12 MSK)
+
+The owner deferred the additional S3 IAM redesign: the private versioned bucket has Object Lock off and both service identities have `s3:DeleteObjectVersion`. Preserve the working schedules, credentials and retention; the [candidate permission plan](runbooks/d2-restic-s3-permission-plan.md) is not an active work order. Independent local ARM64/x86_64 recovery of the earlier accepted snapshot passed; no further replacement VPS rehearsal is authorized.
+
+Controlled production TLS renewal and HSTS stage 1 changed the live certificate state and two Nginx files on Dec 11 UTC. Temporary sudo and expiry units were removed before the next routine backup. At the 22:47:46 UTC observation the last successful offsite backup was Dec 11 01:34:12 UTC and full Restic check Dec 10 20:03:31 UTC, both predating the change. Verify the next scheduled upload and full check, Recovery Health, and the protected manifest/configuration evidence for the updated Recovery Set before final acceptance; a successful timer or service exit alone is not proof of the exact archived contents. Do not publish private archive identifiers, keys or contents. See [renewal and HSTS evidence](runbooks/e2-security-drift.md) and [current acceptance gates](runbooks/operational-acceptance.md). No new backup has been claimed by this documentation update.

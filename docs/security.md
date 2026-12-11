@@ -233,3 +233,7 @@ non-bypass settings, restricted HetrixTools API operations and the Gateway
 managed SSH identity/no-sudo state were verified. Account recovery factors,
 full token/session inventories and Selectel effective IAM still need owner
 verification. See [account and backup access review](runbooks/account-and-backup-access.md).
+
+## Current operational disposition — 2026-12-12 MSK
+
+Both DNSSEC chains are validated; C1 is accepted under the existing key-only SSH and host firewall design, not an external provider firewall guarantee. D3 controlled production renewal passed on all four names; ordinary autonomous issuance remains a future observation. E2 stage 1 is max-age=604800 without includeSubDomains/preload. Temporary maintenance sudo and its expiry units were removed and denial verified in a fresh session. The owner deferred additional S3 IAM hardening (permanent version-deletion risk remains) and excluded the account-password/MFA/recovery portion of E4. These exclusions are not security passes. See the [current acceptance index](runbooks/operational-acceptance.md) and [dated TLS/HSTS evidence](runbooks/e2-security-drift.md); earlier sections remain historical.
