@@ -1,16 +1,19 @@
 # Operational acceptance index — static production sites
 
+**English** · [Русский](operational-acceptance.ru.md)
+
 Observed 2026-12-10 UTC / 2026-12-11 MSK; local recovery and documentation acceptance updated 2026-12-11. This index points to the
 domain-specific source of truth; historical runbooks remain evidence, not
 commands to replay. It is not a continuous health claim or security audit
 certificate. Check the actual state before any new operational change.
 
-**Latest provider and host evidence (2026-12-11).** See
-[production operational recheck](operational-provider-recheck-2026-12-11.md)
-for the post-merge CI result, VDS firewall scope, S3 IAM and version-deletion
-findings, notification delivery gate, DNSSEC and TLS observations, and
-legacy cleanup prerequisites. The dated entries below preserve the earlier
-observations.
+**Current disposition (2026-12-12 MSK, reconciled after PR #40).** The
+[provider and host recheck](operational-provider-recheck-2026-12-11.md)
+contains dated evidence from the owner-authorized console and host review.
+[SSH source assessment](vps-security-hardening.md#c1--ssh-source-restriction-assessment-2026-12-11-msk)
+and [D2 permission plan](d2-restic-s3-permission-plan.md) specify the
+remaining decision gates. The earlier observations below remain historical;
+do not replay accepted checks as unfinished work.
 
 ## Scope and accepted work
 
@@ -30,32 +33,39 @@ observations.
   [deployment](deploy.md). GitHub Environment branch case typo and
   eventual artifact visibility race resolved; subsequent ordinary deploys
   passed. See [Saypix #60](https://github.com/Officialsayp/saypix/pull/60).
-- **C1–C3:** server SSH hardening, no permanent audit sudo, owner console
-  recovery verified, Chrony/Rsyslog stock AppArmor enforcing, default
-  reject and response headers accepted. Provider firewall and owner key
-  identity review remain open; no custom Nginx/SSH AppArmor profile.
-  See [C1](vps-security-hardening.md), [C2](nginx-default-reject.md),
-  [security](../security.md).
-- **D1:** nine HetrixTools monitors, email/Telegram assigned, scheduled
-  heartbeat observed. All nine up at last check; deliberate delivery test
-  still unperformed. Two one-minute monitor incidents have unknown cause,
-  not proof of VPS outage. See [observability](../observability.md) and
-  [E2 incident note](e2-security-drift.md).
-- **D2:** encrypted daily backups, weekly full checks, 14 local Recovery
-  Sets, expanded host-config coverage, external freshness heartbeat.
-  Exact Dec 10 20:02 UTC remote set retrieved, all four file hashes and
-  141 public payload files matched; scope is snapshot-specific and precedes
-  the two final accessibility releases. Versioning enabled; deletion
-  resistance, IAM and independent provider copy not proven. No remote
-  forget/prune or policy change. See [backups](../backups.md),
-  [recovery health](recovery-health.md), [access review](account-and-backup-access.md).
+- **C1–C3:** accepted under the current access architecture. SSH hardening,
+  owner console recovery, AppArmor enforcement for Chrony/Rsyslog and Nginx
+  default reject/response headers verified. Selectel VDS does not expose
+  security groups; actual IPv4/IPv6 UFW policies and user rules inspected
+  (INPUT/FORWARD DROP, OUTPUT ACCEPT, TCP 22/80/443). Retain broad
+  key-only SSH allowance because owner, Gateway and GitHub-hosted CI
+  stable egress is not established. No custom Nginx/SSH AppArmor profile.
+  Historical owner SSH key identity remains an owner decision, not a
+  reason for automatic rotation. See [C1](vps-security-hardening.md),
+  [C2](nginx-default-reject.md), [security](../security.md) and
+  [provider evidence](operational-provider-recheck-2026-12-11.md).
+- **D1:** accepted. Nine active monitors and the recovery heartbeat UP;
+  HetrixTools acknowledged the Email and Telegram test sends. Email receipt
+  observed in Proton Mail and Telegram receipt confirmed by the owner.
+  No deliberate production outage or full incident/recovery notification
+  exercise. See [observability](../observability.md) and [provider evidence](operational-provider-recheck-2026-12-11.md).
+- **D2:** encrypted scheduled backup/full checks and independent local
+  restore accepted for the observed snapshot. Effective configuration
+  review found versioning on, Object Lock off and broad permissions
+  including s3:DeleteObjectVersion for both service identities. Protection
+  against permanent version deletion and independent provider custody
+  remain unproven. [Scoped permission plan](d2-restic-s3-permission-plan.md)
+  prepared in #40; isolated policy testing and production rollout are
+  separately gated, not executed. See [backups](../backups.md) and
+  [access review](account-and-backup-access.md).
 - **D3:** four active lineages and successful Certbot dry-run, existing
   renewal timer and reload hook; actual unattended issuance still pending.
   Legacy lego timer disabled. See [Certbot recovery](certbot-systemd-recovery.md).
-- **E1:** zolotoy.dev DNSSEC signing initiated; parent DS pending at last
-  authoritative check. maxzolotoy.com remains disabled pending sequential
-  validation. Recheck parent DS, DNSKEY, validating resolver AD and site/mail
-  before the next domain; do not confuse signed zone with validated chain.
+- **E1:** accepted for both domains. Both parent DS records match the KSK;
+  authoritative DNSKEY/RRSIG and validating Cloudflare/Google AD for A/MX
+  were verified. HTTPS with TLS verification passed on all four names.
+  Cloudflare API recheck on 2026-12-12 MSK returned active for both zones'
+  DNSSEC. Do not re-enable or recreate records. See [provider evidence](operational-provider-recheck-2026-12-11.md).
 - **E2:** CSP enforced, four HTTPS hosts HSTS max-age=300. Browser and
   live checks passed; no includeSubDomains/preload. Long max-age deferred.
   See [E2 drift](e2-security-drift.md).
@@ -81,8 +91,12 @@ observations.
   GitHub Actions/systemd/S3 integration, external cutover and timed RTO
   remain unverified, not passed. Both lab VMs removed. See
   [independent rehearsal](independent-recovery-rehearsal.md).
-- **F3:** legacy cleanup deferred; no arbitrary deletion of inactive
-  service configs or rollback material.
+- **F3:** review established a live dependency; retain Caddy package/state
+  and etc/caddy / var/lib/caddy. The current site-recovery.py requires
+  both paths and the retained migration rollback references Caddy. Disabled
+  legacy units do not prove removal eligibility. Any further cleanup first
+  requires a separate recovery-contract and rollback decision; do not
+  remove required files. See [provider evidence](operational-provider-recheck-2026-12-11.md).
 - **F4:** targeted gzip reduces eight initial JS/CSS assets by 63.63%
   after accessibility updates. Final six Lighthouse reports have no failed
   numeric accessibility audits. Saypix Performance 76/100/100, frontend
@@ -96,26 +110,36 @@ observations.
   structural/technical and targeted semantic acceptance, not independent
   exhaustive linguistic certification.
 
-## Next gates
+## Next gates — current decision order
 
-1. Read-only provider firewall and listening-port audit (C1); historical
-   owner SSH keys require identification, not automatic rotation/removal.
-2. Validate S3 IAM and deletion resistance (D2); any disposable repository,
-   test writes or policy changes require separate authorization. Do not
-   risk production backups or assume versioning provides immutability.
-3. Check monitor notification delivery (D1) without interrupting production.
-4. Complete sequential DNSSEC validation (E1) and observe actual unattended
-   TLS renewal (D3); increase HSTS only after separate acceptance (E2).
-5. Review legacy cleanup (F3) before any deletion; preserve recovery material.
-6. Periodic evidence-based operations and final operational acceptance. The
-   additional replacement-VPS rehearsal and account-security review are
-   excluded by owner decision, not passed. Do not equate a recoverable
-   single host with HA or promise uninterrupted service during provider failure.
+1. **D2 (priority):** authorize a zero-additional-cost isolated provider
+   test scope with synthetic objects; prove the scoped backup/check and
+   independent read-only recovery policy, including denial of version
+   deletion and out-of-scope access. Use the reviewed [D2 plan](d2-restic-s3-permission-plan.md).
+   No live policy, credential, Object Lock, retention or backup change is
+   authorized by this index. Production cutover requires separate approval
+   after the isolated test succeeds.
+2. **D3:** observe actual scheduled Certbot issuance, public certificate
+   dates and reload evidence. A successful scheduled exit alone is not
+   issuance. Do not force renewal. **E2:** retain HSTS max-age=300 until
+   D3 passes and a separate HSTS decision is made.
+3. **F3:** retain recovery-critical legacy components until separately
+   approved changes to the archive and rollback contracts are tested.
+   No cleanup for its own sake. C1 source restriction is deferred until
+   stable access paths are established; no changes to SSH keys or egress.
+4. Final operational acceptance and periodic evidence-based maintenance.
+   E1 and D1 are accepted and not pending. E4 and an additional replacement
+   VPS rehearsal are excluded by owner decision, not passed. A recoverable
+   single host is not HA.
+
 
 No new paid resource, backend deployment, production configuration or
 credential change is introduced by this documentation.
 
-## Read-only operational recheck (2026-12-11 UTC)
+## Historical read-only operational recheck (2026-12-11 UTC)
+
+These earlier findings predate the provider review and later acceptance above.
+They are retained as history and must not reopen superseded gates.
 
 The accepted local DR documentation is in main (PR #33). The following
 observations are a dated recheck, not authorization to change production:
