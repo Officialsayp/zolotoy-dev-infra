@@ -1,5 +1,9 @@
 # Independent recovery rehearsal and replacement-host acceptance
 
+**2026-12-11 status:** local recovery accepted; see the dated results at
+ the end of this runbook. Additional replacement VPS testing excluded by
+ owner decision. The procedures below remain reference for future incidents.
+
 ## Gate A — independently retrieve and stage
 
 On the owner's local Mac, with FileVault enabled and independently saved
@@ -153,3 +157,53 @@ before any separately approved cutover. Do not modify mail, DKIM, SPF,
 DMARC or unrelated records or recreate retired staging. An isolated
 rehearsal must not change any public records. DNS TTL is not a guaranteed
 maximum outage or propagation time.
+
+## Accepted local recovery rehearsal (2026-12-11)
+
+**Scope accepted by the owner from the private handoff and recorded lab
+results.** No new execution is performed by this documentation. The owner
+explicitly decided not to perform a full rehearsal on another VPS. This
+supersedes the historical open local-recovery gates above, not the technical
+prerequisites for a future real migration.
+
+- Gate A: from a FileVault-enabled Mac, independently retrieved the four
+  exact Recovery Set files from the Dec 10 20:02 UTC post-gzip snapshot
+  without using the source VPS. SHA-256, byte length and GZIP passed;
+  1,055 archive entries, including 110 symlinks. Selected 21 Saypix files,
+  120 frontend files and 11 reviewed configuration/script files; the
+  four-file Nginx plan passed. No archived symlink was installed. Exact
+  snapshot/set identifiers and raw private reports remain with the owner.
+  This snapshot precedes the final accessibility releases; it is not
+  evidence for an arbitrary latest snapshot.
+- Local ARM64 Ubuntu 26.04.1 in UTM with LUKS: real recovered payload,
+  native Nginx modules, separately trusted lab certificate, nginx -t and
+  28/28 HTTP/TLS checks passed. Verified locales, redirects, origin noindex,
+  Markdown, demo/service worker, gzip, ACME and rejection of unknown TLS.
+- Local x86_64 Ubuntu 26.04.1 in UTM emulation, no forwarded ports:
+  verified image checksum; unchanged Ansible baseline first run
+  ok=10 changed=4 failed=0, repeat ok=10 changed=0 failed=0. Transferred
+  selected files without S3 credentials; loopback Nginx and lab TLS.
+  28 serving checks and 46 cumulative HTTP/TLS checks including release tests
+  passed. The two counts overlap; do not sum them.
+- Both deployment scripts passed local activation and intentional
+  post-switch failure with automatic rollback, with lab path/HTTP
+  adaptations. Frontend also passed explicit rollback to archived release.
+  No replacement-host production GitHub Actions deployment was executed.
+- Separate local Restic backup, full data check and restore matched all
+  152 files byte-for-byte (141 website files + 11 reviewed files). Local
+  name mapping simulated cutover to the replacement test endpoint with
+  trusted lab TLS; the source test endpoint was stopped. No public DNS
+  record or real S3 data was changed.
+- Both stopped UTM VMs and remaining test images were removed on 2026-12-11.
+  Temporary data/access removed; no additional VPS was provisioned.
+
+The local scope is **closed**, not a full provider replacement or HA
+certification. Gate A's explicit safe_to_install=false and
+full_host_recovery_verified=false remain correct. Strict whole-tree
+extraction, public CA issuance/production TLS, new provider console and
+owner access, real DNS cutover, GitHub Environment rebind and remote CI
+deployment, production systemd/backup integration on a new host, real S3
+write/restore from that host, external notifications and timed end-to-end
+RTO were not exercised. Daily backups are not a guaranteed RPO. Do not
+recreate the lab or order another VPS without a new owner decision. No
+production, DNS, S3, credentials or costs changed during the local tests.

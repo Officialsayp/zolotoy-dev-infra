@@ -5,6 +5,15 @@ design, not authorization to create a bucket, rotate credentials, apply IAM
 rules, or delete objects. Never store credentials, backup codes, private keys,
 recovery phrases, MFA QR codes or raw S3 configuration in this repository.
 
+**2026-12-11 update:** The owner excluded further account-password, MFA and
+account-recovery reviews; these are not verified. Independent Mac retrieval
+of the exact Dec 10 post-gzip Recovery Set and local ARM64/x86_64 rehearsal
+passed in the agreed scope. See [accepted recovery evidence](independent-recovery-rehearsal.md).
+This is not evidence that separate S3 recovery/routine/admin identities,
+effective IAM or deletion resistance have been proven. Those remain D2
+gates; no test writes or policy changes on production storage are authorized.
+Further replacement VPS rehearsal is excluded by owner decision.
+
 ## Verified controls
 
 - Cloudflare user details returned two_factor_authentication_enabled=true.

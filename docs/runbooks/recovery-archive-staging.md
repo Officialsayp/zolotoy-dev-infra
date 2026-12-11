@@ -8,6 +8,15 @@ steps** until a second host is available; this is not a waiver of the gate.
 The staging script has not been run against the actual protected tarball.
 This procedure does NOT automatically make an existing website live.
 
+**2026-12-11 update:** The exact Dec 10 post-gzip Recovery Set was retrieved
+independently on a trusted encrypted Mac and selected regular payload/config
+files restored in isolated local ARM64 and x86_64 Ubuntu. See
+[accepted local recovery evidence](independent-recovery-rehearsal.md).
+This does not make whole-tree extraction safe; no archived symlink was
+installed. The owner accepted local recovery and excluded further replacement
+VPS testing. The historical status and procedures below must not be used
+to reopen that rehearsal without a new owner decision.
+
 ## Why another stage exists
 
 Restic restores the four-file `site-recovery` recovery set from Selectel S3,
