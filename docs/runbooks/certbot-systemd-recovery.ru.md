@@ -32,7 +32,7 @@
 Оператор с разрешённым root-доступом к существующему хосту может выполнить следующее в **доверенной локальной рабочей копии на проверенном полном SHA коммита**, не изменяя конфигурацию сайтов и не извлекая закрытые ключи:
 
 ```bash
-# From a trusted copy of Officialsayp/zolotoy-dev-infra on the original VPS.
+# From a trusted copy of Officialsayp/personal-infra on the original VPS.
 # The operator must verify the checkout's full SHA against the reviewed PR.
 git rev-parse HEAD
 sudo python3 -B scripts/recovery_archive.py \

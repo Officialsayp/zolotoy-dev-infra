@@ -10,7 +10,7 @@ checks. A separate infra repository is still useful for cross-service production
 
 ## Decision
 
-`zolotoy-dev-infra` owns cross-service deployment topology, edge routing, shared Kafka/observability,
+`personal-infra` owns cross-service deployment topology, edge routing, shared Kafka/observability,
 backups and operational runbooks. Service-local development infrastructure remains in service repos.
 
 ## Consequences

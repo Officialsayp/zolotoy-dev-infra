@@ -65,7 +65,7 @@ at approximately 22:37 UTC, and a fresh unprivileged Gateway session
 confirmed sudo denied. All 11 drift manifest paths were rehashed and
 ownership/mode compared at 22:38:26 UTC. Only the two authorized Nginx
 digests changed. All nine HetrixTools monitors were subsequently UP.
-Source synchronization is tracked by [Saypix #66](https://github.com/Officialsayp/saypix/pull/66)
+Source synchronization is tracked by [Saypix #66](https://github.com/Officialsayp/maxzolotoy-com/pull/66)
 and [frontend #53](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/53);
 the frontend candidate reference exactly matched the live routing
 file's Git blob. Merge only with passing required CI. No DNS, S3,
@@ -96,7 +96,7 @@ certificate issuance. See the [acceptance index](operational-acceptance.md).
   succeeded and the readiness-gated retry passed. All rollback timers
   were cancelled only after acceptance.
 - The ordinary site deploy does not install Nginx configuration. Source
-  reference sync: [saypix #61](https://github.com/Officialsayp/saypix/pull/61)
+  reference sync: [saypix #61](https://github.com/Officialsayp/maxzolotoy-com/pull/61)
   and [frontend #46](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/46).
   Both source-sync PRs subsequently passed CI and merged. The later frontend
   #47 gzip rollout updated the routing digests in the drift manifest (infra

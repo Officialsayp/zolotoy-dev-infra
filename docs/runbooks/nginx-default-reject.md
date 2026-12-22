@@ -80,7 +80,7 @@ performed by CI, and no retired site is recreated.
 
 ## Live acceptance — 2026-12-10
 
-After [infra PR #12](https://github.com/Officialsayp/zolotoy-dev-infra/pull/12)
+After [infra PR #12](https://github.com/Officialsayp/personal-infra/pull/12)
 merged and both main workflows passed, re-read the exact snippet from
 main commit `455011a668a53bbfa745665246ba359e0af71ea6`. The original live
 wrapper and routing profiles matched the reviewed baseline. Installed

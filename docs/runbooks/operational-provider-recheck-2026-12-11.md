@@ -122,12 +122,12 @@ The observations below describe the earlier baseline.
 
 ## Repository
 
-[PR #33](https://github.com/Officialsayp/zolotoy-dev-infra/pull/33) and
-[PR #34](https://github.com/Officialsayp/zolotoy-dev-infra/pull/34) are merged.
+[PR #33](https://github.com/Officialsayp/personal-infra/pull/33) and
+[PR #34](https://github.com/Officialsayp/personal-infra/pull/34) are merged.
 Both post-merge push workflows for
 `3622dfeb6086e60e2c8b7ce36b8ca9466e7cc1c8` completed successfully:
-[Verify](https://github.com/Officialsayp/zolotoy-dev-infra/actions/runs/48787639957)
-and [CodeQL](https://github.com/Officialsayp/zolotoy-dev-infra/actions/runs/48787640134).
+[Verify](https://github.com/Officialsayp/personal-infra/actions/runs/48787639957)
+and [CodeQL](https://github.com/Officialsayp/personal-infra/actions/runs/48787640134).
 
 ## C1 — Selectel and host firewall
 

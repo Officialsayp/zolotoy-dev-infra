@@ -1,10 +1,10 @@
-# AGENTS.md — zolotoy-dev-infra
+# AGENTS.md — personal-infra
 
 [English](AGENTS.md) · **Русский**
 
 > Перевод исходного документа; технические значения, даты и ограничения сохранены.
 
-Инструкции репозитория межсервисной инфраструктуры zolotoy.dev.
+Инструкции репозитория общей персональной инфраструктуры maxzolotoy.com и zolotoy.dev, включая будущие backend-сервисы.
 
 ## Область и приоритет инструкций
 
@@ -102,7 +102,7 @@ Terraform validation только при введении Terraform. Честн�
 
 ## Поддержка инструкций
 
-Основаны на Officialsayp/saypix/AGENTS.md (runbooks, rollback, secrets, live verification) и Officialsayp/zolotoy-dev-frontend/AGENTS.md (source hierarchy, bounded reading, explicit TBD, focused verification). Здесь durable rules, подробности в docs/.
+Основаны на Officialsayp/maxzolotoy-com/AGENTS.md (runbooks, rollback, secrets, live verification) и Officialsayp/zolotoy-dev-frontend/AGENTS.md (source hierarchy, bounded reading, explicit TBD, focused verification). Здесь durable rules, подробности в docs/.
 
 ## Языки документации
 

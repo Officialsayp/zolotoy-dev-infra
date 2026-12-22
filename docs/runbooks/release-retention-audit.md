@@ -19,17 +19,17 @@ layouts. The saypix deploy account has the required access to its release
 root and lock; Python 3 and curl are available. No retention settings or
 permissions were changed.
 
-[saypix PR #53](https://github.com/Officialsayp/saypix/pull/53) introduced
+[saypix PR #53](https://github.com/Officialsayp/maxzolotoy-com/pull/53) introduced
 a verified immutable CI artifact, strict archive and manifest checks,
 SHA-directory reuse only for identical files, atomic activation, and
 in-lock HTTPS smoke/rollback. The existing release layout and shared lock
-were preserved. See the [deployment runbook](https://github.com/Officialsayp/saypix/blob/9b0a984c02fede009992dcc8b18748cf76af03f3/docs/direct-origin-deployment.md).
+were preserved. See the [deployment runbook](https://github.com/Officialsayp/maxzolotoy-com/blob/9b0a984c02fede009992dcc8b18748cf76af03f3/docs/direct-origin-deployment.md).
 
 Acceptance evidence:
 
 - PR CI completed successfully, including isolated release tests, Nginx
   verification, artifact upload/download byte comparison, Chrome and WebKit.
-- [Production workflow 48313678035](https://github.com/Officialsayp/saypix/actions/runs/48313678035)
+- [Production workflow 48313678035](https://github.com/Officialsayp/maxzolotoy-com/actions/runs/48313678035)
   completed successfully after the owner merged the PR. The deployment job
   downloaded the exact verified artifact (ID 16291132060, attempt 1).
 - Release: `9b0a984c02fede009992dcc8b18748cf76af03f3`.
@@ -92,7 +92,7 @@ records the updated smoke contract and the separate host retention policy.
 
 ## Confirmed from the source repositories
 
-**maxzolotoy.com — Officialsayp/saypix**:
+**maxzolotoy.com — Officialsayp/maxzolotoy-com**:
 `.github/workflows/deploy-direct-origin.yml` uses
 `/var/www/maxzolotoy/releases/<commit SHA>`, with the active
 `/var/www/maxzolotoy/current` symlink. Atomic activation uses

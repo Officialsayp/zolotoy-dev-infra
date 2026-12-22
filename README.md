@@ -1,13 +1,15 @@
-# zolotoy-dev-infra
+# personal-infra
 
 **English** · [Русский](README.ru.md)
 
-Shared VPS infrastructure for [maxzolotoy.com](https://github.com/Officialsayp/saypix) and [zolotoy.dev](https://github.com/Officialsayp/zolotoy-dev-frontend), plus deployment plans for the [Go backend](https://github.com/Officialsayp/zolotoy-dev-backend).
+Shared VPS infrastructure for [maxzolotoy.com](https://github.com/Officialsayp/maxzolotoy-com) and [zolotoy.dev](https://github.com/Officialsayp/zolotoy-dev-frontend), plus deployment plans for the [Go backend](https://github.com/Officialsayp/zolotoy-dev-backend).
 
 This repository remains **documentation-first for backend deployment**. The Go Order service now exists
 inside `Officialsayp/zolotoy-dev-backend`, but no production backend image, validated Compose stack or
 GitOps deploy has been established. The static sites already have independent Selectel-related CI/CD;
 do not duplicate their working deployment workflows.
+
+> Repository renamed from `zolotoy-dev-infra` on 2026-12-23. The scope, VPS, deployment identities and historical evidence are unchanged.
 
 ## Ownership
 
@@ -88,7 +90,7 @@ service repository
   -> verify/test
   -> build immutable image
   -> push to container registry
-  -> select/promote image tag in zolotoy-dev-infra
+  -> select/promote image tag in personal-infra
   -> production environment gate
   -> docker compose pull
   -> docker compose up -d

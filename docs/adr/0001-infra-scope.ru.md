@@ -13,7 +13,7 @@
 
 ## Решение
 
-zolotoy-dev-infra владеет cross-service deployment topology, edge routing, shared Kafka/observability, backups и operational runbooks. Service-local development infrastructure остаётся у сервисов.
+personal-infra владеет cross-service deployment topology, edge routing, shared Kafka/observability, backups и operational runbooks. Service-local development infrastructure остаётся у сервисов.
 
 ## Последствия
 

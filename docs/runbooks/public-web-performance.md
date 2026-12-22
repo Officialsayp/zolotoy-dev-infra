@@ -70,10 +70,10 @@ byte counts alone do not prove a field Core Web Vitals improvement.
 
 ### Observed external post-gzip result (2026-12-10)
 
-[External audit run 48635864383](https://github.com/Officialsayp/zolotoy-dev-infra/actions/runs/48635864383)
+[External audit run 48635864383](https://github.com/Officialsayp/personal-infra/actions/runs/48635864383)
 independently matched the eight assets and the exact 326231 identity / 118675
 wire bytes (63.62% less). Decompressed content and response contract matched.
-Compared with [pre-gzip diagnostic run 48628259064](https://github.com/Officialsayp/zolotoy-dev-infra/actions/runs/48628259064),
+Compared with [pre-gzip diagnostic run 48628259064](https://github.com/Officialsayp/personal-infra/actions/runs/48628259064),
 the two public HTML document digests and CSP/HSTS identities were unchanged.
 The frontend mobile Performance medians were 97 then 100; post-gzip all three
 samples scored 100. Median FCP changed from 2161.389 to 1351.134 ms; LCP
@@ -88,7 +88,7 @@ both Chromium projects. Its public acceptance is distinct from this evidence.
 
 ### Final public accessibility acceptance (2026-12-10 UTC / 2026-12-11 MSK)
 
-[Manual main audit 48649427367](https://github.com/Officialsayp/zolotoy-dev-infra/actions/runs/48649427367)
+[Manual main audit 48649427367](https://github.com/Officialsayp/personal-infra/actions/runs/48649427367)
 completed successfully after Saypix #62 and frontend #48 were deployed. Both
 release pointers were independently observed: Saypix a5d9d523be5eb17fda060309ebe03120b7a783bd
 and frontend e8d50ebfa88894fe91eeffad05d495e53584d8e0.
