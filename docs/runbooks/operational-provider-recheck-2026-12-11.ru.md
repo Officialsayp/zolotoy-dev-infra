@@ -129,12 +129,12 @@ firewall не менялись.
 
 ## Репозиторий
 
-[PR #33](https://github.com/Officialsayp/zolotoy-dev-infra/pull/33) и
-[PR #34](https://github.com/Officialsayp/zolotoy-dev-infra/pull/34) слиты.
+[PR #33](https://github.com/Officialsayp/personal-infra/pull/33) и
+[PR #34](https://github.com/Officialsayp/personal-infra/pull/34) слиты.
 Оба workflow по событию push после слияния
 `3622dfeb6086e60e2c8b7ce36b8ca9466e7cc1c8` завершились успешно.
-[Verify](https://github.com/Officialsayp/zolotoy-dev-infra/actions/runs/48787639957)
-и [CodeQL](https://github.com/Officialsayp/zolotoy-dev-infra/actions/runs/48787640134).
+[Verify](https://github.com/Officialsayp/personal-infra/actions/runs/48787639957)
+и [CodeQL](https://github.com/Officialsayp/personal-infra/actions/runs/48787640134).
 
 ## C1 — Selectel и firewall хоста
 

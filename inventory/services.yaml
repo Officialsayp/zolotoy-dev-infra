@@ -65,7 +65,7 @@ observed_web_vps:
   public_dns: retired-staging-nxdomain-production-records-preserved-on-2026-12-09
 
 infrastructure:
-  repository: Officialsayp/zolotoy-dev-infra
+  repository: Officialsayp/personal-infra
   deployment_status: not-deployed
   target_provider: Selectel
   target_runtime: docker-compose-single-vps

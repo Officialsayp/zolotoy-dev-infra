@@ -13,7 +13,7 @@
 Для новых архивов после вывода staging используйте проверку метаданных Certbot, ограниченную production. Полное получение Recovery Set и проверка целостности SHA-256/GZIP были независимо продемонстрированы с Mac с включённым FileVault. Установка на заменяющем сервере, обработка симлинков при промежуточном извлечении архива, дымовые тесты выдачи сайтов, переключение TLS/CI/CD и откат **отложены, а не пройдены**. Приоритет на тот момент — безопасный мониторинг действующих таймеров резервного копирования production-хоста, свежести копий, дискового пространства, Certbot и хранения релизов. См. [эксплуатационную проверку действующего VPS](current-vps-operational-check.ru.md).
 
 Связанные документы — источники истины:
-- [Инструкция восстановления Saypix](https://github.com/Officialsayp/saypix/blob/main/docs/recovery-runbook.md)
+- [Инструкция восстановления Saypix](https://github.com/Officialsayp/maxzolotoy-com/blob/main/docs/recovery-runbook.md)
 - [Production zolotoy.dev на Selectel](https://github.com/Officialsayp/zolotoy-dev-frontend/blob/main/docs/deployment/SELECTEL_PRODUCTION.md)
 - [Nginx zolotoy.dev](https://github.com/Officialsayp/zolotoy-dev-frontend/blob/main/docs/deployment/NGINX.md)
 - [Восстановление TLS zolotoy.dev](https://github.com/Officialsayp/zolotoy-dev-frontend/blob/main/docs/deployment/SELECTEL_TLS_RECOVERY.md)
@@ -102,7 +102,7 @@
 
 ## Область и границы восстановления
 
-- maxzolotoy.com: Officialsayp/saypix, статические релизы в /var/www/maxzolotoy/releases и атомарный /var/www/maxzolotoy/current. Существуют исходные профили Caddy и Nginx.
+- maxzolotoy.com: Officialsayp/maxzolotoy-com, статические релизы в /var/www/maxzolotoy/releases и атомарный /var/www/maxzolotoy/current. Существуют исходные профили Caddy и Nginx.
 - zolotoy.dev: Officialsayp/zolotoy-dev-frontend, production /var/www/zolotoy-dev-production/current и отдельный исторический staging /var/www/zolotoy-dev/releases/current. GitHub содержит workflow развёртывания Selectel production/staging (последний исторический) и инструменты Cloudflare; перед миграцией проверьте действующие публичный DNS и listener.
 - Backend: Officialsayp/zolotoy-dev-backend содержит разрабатываемый Go Order Service. Развёртывание Auth, Notification, Shortener и PostgreSQL/Redis/Kafka запланировано; проверенного набора production Compose/образов backend ещё нет.
 - Этот репозиторий отвечает за общую целевую конфигурацию сервисов и процедуры; фактическое развёрнутое состояние необходимо фиксировать с хоста. Никогда не выводите production-состояние из устаревшего README.

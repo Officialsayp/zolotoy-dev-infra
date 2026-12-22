@@ -32,7 +32,7 @@ do not replay accepted checks as unfinished work.
   deployment credentials accepted. See [security](../security.md) and
   [deployment](deploy.md). GitHub Environment branch case typo and
   eventual artifact visibility race resolved; subsequent ordinary deploys
-  passed. See [Saypix #60](https://github.com/Officialsayp/saypix/pull/60).
+  passed. See [Saypix #60](https://github.com/Officialsayp/maxzolotoy-com/pull/60).
 - **C1–C3:** accepted under the current access architecture. SSH hardening,
   owner console recovery, AppArmor enforcement for Chrony/Rsyslog and Nginx
   default reject/response headers verified. Selectel VDS does not expose

@@ -6,8 +6,8 @@ Reviewed on 2026-09-06.
 
 - Frontend repository and backend specs: https://github.com/Officialsayp/zolotoy-dev-frontend
 - Frontend agent guidance: https://github.com/Officialsayp/zolotoy-dev-frontend/blob/main/AGENTS.md
-- Existing Selectel/Caddy operational project: https://github.com/Officialsayp/saypix
-- Existing recovery runbook: https://github.com/Officialsayp/saypix/blob/main/docs/recovery-runbook.md
+- Existing Selectel/Caddy operational project: https://github.com/Officialsayp/maxzolotoy-com
+- Existing recovery runbook: https://github.com/Officialsayp/maxzolotoy-com/blob/main/docs/recovery-runbook.md
 
 ## Docker
 

@@ -10,7 +10,7 @@ confirmed by the owner** (2026-12-09). Do not repeat this transaction.
   removed public staging deployment code and retained production deployment and
   local reference fixtures. The subsequent
   [production workflow](https://github.com/Officialsayp/zolotoy-dev-frontend/actions/runs/48274616301)
-  passed. [Infrastructure PR #2](https://github.com/Officialsayp/zolotoy-dev-infra/pull/2)
+  passed. [Infrastructure PR #2](https://github.com/Officialsayp/personal-infra/pull/2)
   updated the clean-host recovery scope.
 - The reviewed Nginx retirement transaction passed syntax validation and
   graceful reload. The operator recorded 68/68 production response comparisons.

@@ -17,7 +17,7 @@ disk space, Certbot and deployment release retention. See
 [current-VPS operational check](current-vps-operational-check.md).
 
 Related source-of-truth documents:
-- [saypix recovery runbook](https://github.com/Officialsayp/saypix/blob/main/docs/recovery-runbook.md)
+- [saypix recovery runbook](https://github.com/Officialsayp/maxzolotoy-com/blob/main/docs/recovery-runbook.md)
 - [zolotoy.dev Selectel production](https://github.com/Officialsayp/zolotoy-dev-frontend/blob/main/docs/deployment/SELECTEL_PRODUCTION.md)
 - [zolotoy.dev Nginx](https://github.com/Officialsayp/zolotoy-dev-frontend/blob/main/docs/deployment/NGINX.md)
 - [zolotoy.dev TLS recovery](https://github.com/Officialsayp/zolotoy-dev-frontend/blob/main/docs/deployment/SELECTEL_TLS_RECOVERY.md)
@@ -168,7 +168,7 @@ the new edge *if* exact routing files, modules and credentials are restored.
 
 ## Scope and recovery boundaries
 
-- maxzolotoy.com: Officialsayp/saypix, static releases under /var/www/maxzolotoy/releases and atomic /var/www/maxzolotoy/current. Both Caddy and Nginx source profiles exist.
+- maxzolotoy.com: Officialsayp/maxzolotoy-com, static releases under /var/www/maxzolotoy/releases and atomic /var/www/maxzolotoy/current. Both Caddy and Nginx source profiles exist.
 - zolotoy.dev: Officialsayp/zolotoy-dev-frontend, production /var/www/zolotoy-dev-production/current and separate staging /var/www/zolotoy-dev/releases/current. GitHub contains Selectel production/staging deployment workflows and Cloudflare tooling; verify active public DNS and listener before migration.
 - Backend: Officialsayp/zolotoy-dev-backend contains a developing Go Order service. Auth, Notification, Shortener and PostgreSQL/Redis/Kafka deployment are planned; no verified backend production Compose/image set currently exists.
 - This repository owns cross-service desired configuration and procedures; actual deployed state must be recorded from the host. Never infer production from an outdated README.

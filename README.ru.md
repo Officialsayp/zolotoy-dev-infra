@@ -1,12 +1,14 @@
-# zolotoy-dev-infra
+# personal-infra
 
 [English](README.md) · **Русский**
 
 > Русский перевод исходного документа; технические идентификаторы, команды, исторические даты и границы доказательств сохранены.
 
-Общая инфраструктура VPS для [maxzolotoy.com](https://github.com/Officialsayp/saypix) и [zolotoy.dev](https://github.com/Officialsayp/zolotoy-dev-frontend), а также планы развёртывания [бэкенда на Go](https://github.com/Officialsayp/zolotoy-dev-backend).
+Общая инфраструктура VPS для [maxzolotoy.com](https://github.com/Officialsayp/maxzolotoy-com) и [zolotoy.dev](https://github.com/Officialsayp/zolotoy-dev-frontend), а также планы развёртывания [бэкенда на Go](https://github.com/Officialsayp/zolotoy-dev-backend).
 
 Репозиторий остаётся **ориентированным на документацию backend-развёртывания**. Go Order Service уже находится в `Officialsayp/zolotoy-dev-backend`, но production backend image, проверенный Compose stack и GitOps deploy ещё не созданы. Статические сайты имеют собственные Selectel CI/CD; не дублируйте работающие workflows.
+
+> 23.12.2026 репозиторий переименован из `zolotoy-dev-infra`. Область ответственности, VPS, идентификаторы развёртывания и исторические свидетельства сохранены.
 
 ## Ответственность
 
@@ -60,7 +62,7 @@ service repository
   -> verify/test
   -> build immutable image
   -> push to container registry
-  -> select/promote image tag in zolotoy-dev-infra
+  -> select/promote image tag in personal-infra
   -> production environment gate
   -> docker compose pull
   -> docker compose up -d

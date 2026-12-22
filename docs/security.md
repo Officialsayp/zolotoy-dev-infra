@@ -47,9 +47,9 @@ were verified through the GitHub API after creation by the owner.
 
 | Repository | Ruleset | Required check contexts (GitHub Actions) |
 | --- | --- | --- |
-| [saypix](https://github.com/Officialsayp/saypix) | [29104623](https://github.com/Officialsayp/saypix/rules/29104623) | `test`, `verify`, `Detect UI changes for WebKit`, `Verify copy and curtain lifecycle in WebKit (Safari engine)`, `dependency-review` |
+| [maxzolotoy-com](https://github.com/Officialsayp/maxzolotoy-com) | [29104623](https://github.com/Officialsayp/maxzolotoy-com/rules/29104623) | `test`, `verify`, `Detect UI changes for WebKit`, `Verify copy and curtain lifecycle in WebKit (Safari engine)`, `dependency-review` |
 | [zolotoy-dev-frontend](https://github.com/Officialsayp/zolotoy-dev-frontend) | [29104882](https://github.com/Officialsayp/zolotoy-dev-frontend/rules/29104882) | `verify`, `nginx-profile / nginx`, `dependency-review` |
-| [zolotoy-dev-infra](https://github.com/Officialsayp/zolotoy-dev-infra) | [29103945](https://github.com/Officialsayp/zolotoy-dev-infra/rules/29103945) | `verify`, `dependency-review` |
+| [personal-infra](https://github.com/Officialsayp/personal-infra) | [29103945](https://github.com/Officialsayp/personal-infra/rules/29103945) | `verify`, `dependency-review` |
 | [zolotoy-dev-backend](https://github.com/Officialsayp/zolotoy-dev-backend) | [29105661](https://github.com/Officialsayp/zolotoy-dev-backend/rules/29105661) | `build`, `lint`, `test`, `security`, `dependency-review` |
 
 Common policy:
@@ -93,15 +93,15 @@ is configured.
 
 - Four public repositories use full upstream commit SHA pins for external Actions
   and Dependabot Actions updates. Native Node.js 24 upgrades were reviewed and
-  accepted via CI; see [infra #10](https://github.com/Officialsayp/zolotoy-dev-infra/pull/10),
-  [saypix #57](https://github.com/Officialsayp/saypix/pull/57),
+  accepted via CI; see [infra #10](https://github.com/Officialsayp/personal-infra/pull/10),
+  [saypix #57](https://github.com/Officialsayp/maxzolotoy-com/pull/57),
   [frontend #38](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/38)
   and [backend #25](https://github.com/Officialsayp/zolotoy-dev-backend/pull/25).
 - CodeQL and Dependency Review workflows were verified by successful PR runs
   and main CodeQL scans: [backend #26](https://github.com/Officialsayp/zolotoy-dev-backend/pull/26),
-  [saypix #58](https://github.com/Officialsayp/saypix/pull/58),
+  [saypix #58](https://github.com/Officialsayp/maxzolotoy-com/pull/58),
   [frontend #39](https://github.com/Officialsayp/zolotoy-dev-frontend/pull/39),
-  [infra #9](https://github.com/Officialsayp/zolotoy-dev-infra/pull/9).
+  [infra #9](https://github.com/Officialsayp/personal-infra/pull/9).
   CodeQL coverage includes Go for backend; JavaScript/TypeScript, Python and
   Actions for both sites; Python and Actions for infra. Generated saypix dist
   is excluded from CodeQL source analysis, with existing build verification retained.
@@ -136,7 +136,7 @@ is configured.
   lookup, digest verification and smoke checks including 12 Markdown documents
   and llms.txt. Main [CodeQL run 48411262817](https://github.com/Officialsayp/zolotoy-dev-frontend/actions/runs/48411262817)
   passed all three language jobs. Saypix verified the REST artifact handoff and
-  production smoke in [run 48362766813](https://github.com/Officialsayp/saypix/actions/runs/48362766813).
+  production smoke in [run 48362766813](https://github.com/Officialsayp/maxzolotoy-com/actions/runs/48362766813).
   Artifact visibility waits are bounded; mismatched identity or digest must
   block deployment. SHA-256 integrity checks are not independent signatures.
 - The final ruleset GET audit on 2026-12-10 verified all four active rulesets,

@@ -84,7 +84,7 @@ following in a **trusted local checkout at a reviewed full commit SHA**, without
 changing website configuration or unarchiving private keys:
 
 ```bash
-# From a trusted copy of Officialsayp/zolotoy-dev-infra on the original VPS.
+# From a trusted copy of Officialsayp/personal-infra on the original VPS.
 # The operator must verify the checkout's full SHA against the reviewed PR.
 git rev-parse HEAD
 sudo python3 -B scripts/recovery_archive.py \

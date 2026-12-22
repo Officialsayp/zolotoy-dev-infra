@@ -1,6 +1,6 @@
-# AGENTS.md — zolotoy-dev-infra
+# AGENTS.md — personal-infra
 
-Repository instructions for cross-service infrastructure of `zolotoy.dev`.
+Repository instructions for shared personal infrastructure of `maxzolotoy.com` and `zolotoy.dev`, including future backend services.
 
 ## Instruction scope and precedence
 
@@ -133,7 +133,7 @@ do not claim a deploy or restore test from static validation.
 
 ## Maintaining these instructions
 
-This file takes its workflow/safety foundation from `Officialsayp/saypix/AGENTS.md` (runbooks,
+This file takes its workflow/safety foundation from `Officialsayp/maxzolotoy-com/AGENTS.md` (runbooks,
 rollback, no secret leakage, live-state verification) and `Officialsayp/zolotoy-dev-frontend/AGENTS.md`
 (source hierarchy, bounded context reading, explicit TBD contracts, focused verification). Keep durable
 rules here and detailed procedures under `docs/`.

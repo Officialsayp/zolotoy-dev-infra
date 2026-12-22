@@ -34,7 +34,7 @@
 
 ## Live acceptance — 2026-12-10
 
-После merge [infra PR #12](https://github.com/Officialsayp/zolotoy-dev-infra/pull/12) и PASS обоих main workflows перечитан точный snippet из main `455011a668a53bbfa745665246ba359e0af71ea6`. Live wrapper/routing совпали с reviewed baseline. Установлены /etc/nginx/default-reject.conf и один explicit include внутри http после nginx -t staged wrapper. Original wrapper в root-only recovery dir, separate five-minute systemd rollback до замены обоих файлов. Graceful reload сохранил Nginx main PID.
+После merge [infra PR #12](https://github.com/Officialsayp/personal-infra/pull/12) и PASS обоих main workflows перечитан точный snippet из main `455011a668a53bbfa745665246ba359e0af71ea6`. Live wrapper/routing совпали с reviewed baseline. Установлены /etc/nginx/default-reject.conf и один explicit include внутри http после nginx -t staged wrapper. Original wrapper в root-only recovery dir, separate five-minute systemd rollback до замены обоих файлов. Graceful reload сохранил Nginx main PID.
 
 - 148 known-host response signatures совпали до/после, включая GET body hashes, HEAD headers, status, protocol, MIME, canonical Link, redirects, cache, noindex, range/conditional/method, assets, все public Markdown, llms.txt, synthetic known-host ACME challenge. Реальный challenge не менялся; synthetic file удалён. Первый pre-apply diagnostic неверно интерпретировал curl --head как body и остановился до изменений Nginx; замер исправлен до установки.
 - Все 14 negative IPv4/IPv6 loopback Host/SNI tests: unknown/no Host, unknown/no SNI, retired hostname, known SNI/unknown Host. TLS rejection проверена по unrecognized_name alert, не только certificate-name mismatch.
