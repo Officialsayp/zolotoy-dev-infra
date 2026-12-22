@@ -164,7 +164,7 @@ tokens, backup credentials or TLS private keys. See [docs/security.md](docs/secu
 
 ## License
 
-No license is included yet because reuse terms have not been chosen explicitly.
+All rights reserved for original project materials. [Reuse and permissions](COPYRIGHT.txt).
 
 ## Documentation languages / Языки документации
 
