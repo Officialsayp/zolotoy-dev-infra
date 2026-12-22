@@ -4,7 +4,7 @@
 
 > Русский перевод исходного документа; технические идентификаторы, команды, исторические даты и границы доказательств сохранены.
 
-Инфраструктура межсервисной интеграции и развёртывания backend-портфолио `zolotoy.dev`.
+Общая инфраструктура VPS для [maxzolotoy.com](https://github.com/Officialsayp/saypix) и [zolotoy.dev](https://github.com/Officialsayp/zolotoy-dev-frontend), а также планы развёртывания [бэкенда на Go](https://github.com/Officialsayp/zolotoy-dev-backend).
 
 Репозиторий остаётся **ориентированным на документацию backend-развёртывания**. Go Order Service уже находится в `Officialsayp/zolotoy-dev-backend`, но production backend image, проверенный Compose stack и GitOps deploy ещё не созданы. Статические сайты имеют собственные Selectel CI/CD; не дублируйте работающие workflows.
 
@@ -132,6 +132,6 @@ git diff --check
 
 Не коммитьте production .env, SSH private keys, JWT signing keys, DB passwords, registry tokens, backup credentials или TLS private keys. См. [политика безопасности](docs/security.ru.md).
 
-## Лицензия
+## Просмотр и использование
 
-Все права на оригинальные материалы проекта защищены. [Условия использования и запрос разрешения](COPYRIGHT.txt).
+Можно изучать реализацию для оценки кандидата без согласования. [Для повторного использования нужно разрешение](COPYRIGHT.txt), если иное не предусмотрено законом или действующими условиями.

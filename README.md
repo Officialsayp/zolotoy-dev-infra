@@ -2,7 +2,7 @@
 
 **English** · [Русский](README.ru.md)
 
-Cross-service integration and deployment infrastructure for the `zolotoy.dev` backend portfolio.
+Shared VPS infrastructure for [maxzolotoy.com](https://github.com/Officialsayp/saypix) and [zolotoy.dev](https://github.com/Officialsayp/zolotoy-dev-frontend), plus deployment plans for the [Go backend](https://github.com/Officialsayp/zolotoy-dev-backend).
 
 This repository remains **documentation-first for backend deployment**. The Go Order service now exists
 inside `Officialsayp/zolotoy-dev-backend`, but no production backend image, validated Compose stack or
@@ -162,9 +162,9 @@ When active Compose/edge/IaC files are introduced, extend verification in the sa
 Never commit production `.env`, SSH private keys, JWT signing keys, database passwords, registry
 tokens, backup credentials or TLS private keys. See [docs/security.md](docs/security.md).
 
-## License
+## Review and reuse
 
-All rights reserved for original project materials. [Reuse and permissions](COPYRIGHT.txt).
+You may review the implementation for hiring or technical assessment without asking. [Reuse requires permission](COPYRIGHT.txt) unless otherwise authorized.
 
 ## Documentation languages / Языки документации
 
